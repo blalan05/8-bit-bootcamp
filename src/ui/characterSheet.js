@@ -6,13 +6,14 @@ import {
   formatStatLabel,
   dexterityToWalkSpeedMultiplier
 } from '../character/stats.js';
-import { getBackgroundById } from '../character/createCharacter.js';
+import { getBackgroundById, getCharacterHometown, getOriginModifiers } from '../character/createCharacter.js';
 import { CharacterPreview } from '../character/characterPreview.js';
 import { isSandbox, isIronman, isGraduated } from '../campaign/campaignState.js';
 import { getCampaignForCharacter, getCampaignClimate } from '../campaigns/campaignRegistry.js';
 import { getTotalWeeks } from '../campaign/campaignData.js';
 import { escapeHtml } from './html.js';
-import { getRank, getPerks, perkName, perkUsesLeft, perkUsesPerOperation, describeNextPromotion, rankedName, billetName, PERK_INFO } from '../campaign/rank.js';
+import { getAilment, describeEffects } from '../campaign/ailments.js';
+import { displayRank, getPerks, perkName, perkUsesLeft, perkUsesPerOperation, describeNextPromotion, rankedName, billetName, PERK_INFO } from '../campaign/rank.js';
 
 const STAT_NAMES = {
   strength: 'Strength',
@@ -47,6 +48,8 @@ export function renderCharacterSheet(container, ctx) {
   const climate = getCampaignClimate(character);
   const campaign = character.campaign ?? {};
   const bg = getBackgroundById(character.backgroundId);
+  const hometown = getCharacterHometown(character);
+  const originMods = getOriginModifiers(bg.id, hometown?.id);
   const sandbox = isSandbox(character);
   const baseUnit = campaignDef.unitLabel ?? 'Recruit';
   const unitLabel = !isGraduated(character)
@@ -61,7 +64,7 @@ export function renderCharacterSheet(container, ctx) {
     return `
       <div class="sheet-stat" title="${STAT_TOOLTIPS[key]}">
         <span class="sheet-stat-label">${formatStatLabel(key)}</span>
-        <span class="sheet-stat-name">${STAT_NAMES[key]} ${formatModifier(bg.modifiers?.[key])}</span>
+        <span class="sheet-stat-name">${STAT_NAMES[key]} ${formatModifier(originMods[key])}</span>
         <div class="sheet-meter"><div class="sheet-meter-fill" style="width:${pct}%"></div></div>
         <span class="sheet-stat-value">${value}</span>
         <span class="sheet-stat-hint">${STAT_TOOLTIPS[key]}</span>
@@ -76,6 +79,7 @@ export function renderCharacterSheet(container, ctx) {
   const periodLabel = campaignDef.periodLabel ?? 'Week';
   const sideQuestsDone = Object.values(campaign.sideQuests ?? {}).filter(v => v === 'done').length;
   const difficulty = sandbox ? 'Sandbox' : isIronman(character) ? 'Ironman' : 'Story';
+  const ailment = getAilment(character);
 
   const record = sandbox
     ? `
@@ -93,6 +97,9 @@ export function renderCharacterSheet(container, ctx) {
       <div class="sheet-meter-row">
         <span>${climate.resourceLabel}</span>${meter(campaign.hydration ?? 100, 100, 'sheet-meter--water')}<span>${Math.round(campaign.hydration ?? 100)}%</span>
       </div>
+      ${row('Medical', ailment
+        ? `<span class="stat-delta stat-delta--down">${ailment.def.name}</span> · ${describeEffects(ailment.def)} · ${ailment.daysLeft}d`
+        : 'Fit for full duty')}
       ${row('Days completed', results.length)}
       ${row('Grades', `
         <span class="grade-badge grade-badge--honor">${gradeCount('honor')} HONOR</span>
@@ -103,7 +110,7 @@ export function renderCharacterSheet(container, ctx) {
       ${isIronman(character) ? row('Recycle tokens', campaign.recycleTokens ?? 0) : ''}
     `;
 
-  const rank = getRank(character);
+  const rank = displayRank(character);
   const nextPromotion = describeNextPromotion(character);
   const perkLines = getPerks(character).map(perk => {
     const perOp = perkUsesPerOperation(character, perk);
@@ -133,6 +140,10 @@ export function renderCharacterSheet(container, ctx) {
         <h3 class="sheet-heading">Background</h3>
         <p class="sheet-bg-name">${bg.name}</p>
         <p class="recruiter-copy recruiter-copy--small">${bg.description ?? ''}</p>
+        ${hometown ? `
+        <h3 class="sheet-heading">Hometown</h3>
+        <p class="sheet-bg-name">${hometown.city}</p>
+        <p class="recruiter-copy recruiter-copy--small">${hometown.name} — ${hometown.description}</p>` : ''}
 
         <h3 class="sheet-heading">Attributes</h3>
         <div class="sheet-stats">${statRows}</div>

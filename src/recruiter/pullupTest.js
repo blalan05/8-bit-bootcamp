@@ -66,6 +66,7 @@ export function runPullupMiniGame(scene, character) {
     let phaseStart = 0;
     let windowStart = 0;
     let running = true;
+    let started = false;
     let lastTs = performance.now();
     let elapsed = 0;
     const sessionMs = PULLUP_SESSION_SEC * 1000;
@@ -123,6 +124,7 @@ export function runPullupMiniGame(scene, character) {
       switch (phase) {
         case 'hang':
           if (e.code === PULLUP_KEYS.pull) {
+            started = true;
             setPhase('rising');
             phaseStart = performance.now();
           }
@@ -158,7 +160,7 @@ export function runPullupMiniGame(scene, character) {
 
     function tick(ts) {
       if (!running) return;
-      elapsed += ts - lastTs;
+      if (started) elapsed += ts - lastTs;
       lastTs = ts;
 
       scene.setTimer((sessionMs - elapsed) / 1000);

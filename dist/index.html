@@ -297,6 +297,8 @@
 
       .background-name { font-weight: 600; display: block; }
       .background-desc { font-size: 0.85rem; color: #9898b0; display: block; margin-top: 2px; }
+      .hometown-city { font-weight: normal; color: #9898b0; }
+      .hometown-mods { color: #f8d038; display: block; }
 
       .stats-grid {
         display: grid;
@@ -1188,6 +1190,7 @@
         color: #e8e8f0;
       }
       .activity-prompt-btn { padding: 8px 14px; font-size: 0.5rem; }
+      .activity-prompt.activity-prompt--practice { border-color: #6dff8a; bottom: 96px; }
 
       .survival-briefing { text-align: center; }
       .survival-briefing-icon {
@@ -1616,6 +1619,31 @@
         line-height: 1.5;
         white-space: normal;
       }
+      .mcmap-practice {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        justify-content: center;
+        margin-top: 8px;
+      }
+      .mcmap-practice .mcmap-pick { font-size: 0.5rem; padding: 6px 8px; min-height: 0; }
+      .mcmap-practice .mcmap-pick--on { border-color: #ffd94a; color: #ffd94a; }
+      .corevalues-kicker {
+        font-family: var(--pixel-font);
+        font-size: 0.45rem;
+        color: #a0a0c0;
+        text-align: center;
+        margin-bottom: 6px;
+      }
+      .corevalues-trait--long {
+        font-family: inherit;
+        font-size: 0.8rem;
+        line-height: 1.5;
+        color: #f0e6c0;
+      }
+      .corevalues-choices .cv-choice:disabled { opacity: 0.55; }
+      .corevalues-choices .cv-choice.cv-choice--right { opacity: 1; border-color: #6dff8a; color: #6dff8a; }
+      .corevalues-choices .cv-choice.cv-choice--wrong { opacity: 1; border-color: #ff6b6b; color: #ff6b6b; }
       .corevalues-progress {
         margin-top: 12px;
         font-family: var(--pixel-font);
@@ -1783,6 +1811,23 @@
       }
       .mg-command--exec .mg-prep-word { color: #9898b0; font-size: 0.85rem; }
       .mg-command--exec .mg-exec-word { color: #ffd94a; animation: mg-exec-pop 0.25s ease; }
+      .mg-exec-word--live { color: #ffd94a; }
+      .mg-exec-word--zero { color: #ff6b6b; }
+      .mg-reply-row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; min-height: 44px; margin-top: 6px; }
+      .mg-reply { min-width: 130px; font-size: 0.7rem; }
+      .drill-pad { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; margin-top: 6px; }
+      .drill-group { display: flex; flex-direction: column; align-items: center; gap: 4px; transition: opacity 0.15s; }
+      .drill-group--off { opacity: 0.3; }
+      .drill-group-title { font-size: 0.6rem; color: #9898b0; text-transform: uppercase; letter-spacing: 1px; }
+      .drill-group-keys { display: flex; gap: 6px; }
+      .drill-group-keys .mg-key { min-width: 64px; }
+      .pft-card { display: flex; flex-direction: column; gap: 10px; padding: 8px 4px; text-align: center; }
+      .pft-card .recruiter-results { text-align: left; }
+      .mg-step-hint { display: block; margin-top: 2px; font-size: 0.6rem; color: #c8c8d8; letter-spacing: 0; }
+      .mg-reply-row--stack { flex-direction: column; align-items: stretch; max-width: 560px; margin-left: auto; margin-right: auto; }
+      .mg-reply-row--stack .mg-reply { text-align: left; white-space: normal; }
+      .mg-reply--freeze { min-width: 200px; font-size: 0.9rem; background: #c82020; border-color: #ff6b6b; color: #fff; }
+      .mg-reply--itch { opacity: 0.85; font-style: italic; }
       .mg-command--hostile .mg-exec-word { color: #ff6b6b; }
       .mg-command--hold .mg-exec-word { color: #6de88a; }
       .mg-phase-note { font-size: 0.7rem; color: #9898b0; }
@@ -1867,6 +1912,11 @@
       .mg-command--compact .mg-phase-note { font-size: 0.55rem; }
       .mg-command--compact .mg-key { min-width: 88px; min-height: 72px; gap: 4px; padding: 6px 10px; flex: none; }
       .mg-command--compact .mg-key-cap { font-size: 1.5rem; }
+      .mg-stage-cmd--choices .mg-prompt { font-size: 0.8rem; margin-bottom: 8px; }
+      .mg-stage-cmd--choices .mg-choices { gap: 6px; }
+      .mg-stage-cmd--choices .mg-choice { min-height: 40px; padding: 8px 12px; font-size: 0.6rem; }
+      .mg-choice--hit:disabled { opacity: 1; background: #1a3020; border-color: #6dff8a; color: #6dff8a; }
+      .mg-choice--miss:disabled { opacity: 1; background: #301a1a; border-color: #ff6b6b; color: #ff6b6b; }
       @media (max-width: 480px) {
         .mg-command--compact { gap: 10px; }
         .mg-command--compact .mg-exec-word { font-size: 1rem; }
@@ -2417,6 +2467,17 @@
         margin-left: 4px;
       }
 
+      /* --- Ailments / sick call --- */
+      .recruit-ailment {
+        font-family: var(--pixel-font);
+        font-size: 0.4rem;
+        color: #ff9a6b;
+        margin-bottom: 8px;
+      }
+      .recruit-stat-value--sick { color: #ff6b6b; }
+      .sickcall-panel { width: min(460px, 94vw); }
+      .sickcall-effects { color: #ff9a6b; }
+
       /* --- Run end / ironman --- */
       .runend-panel { width: min(460px, 94vw); }
 
@@ -2477,6 +2538,7 @@
         .recruit-hud-meta,
         .recruit-hydration-label,
         .recruit-hydration-value,
+        .recruit-ailment,
         .recruit-mode-badge,
         .recruit-token-badge,
         .game-toolbar-key,
@@ -2561,7 +2623,7 @@
         .builder-panel { box-sizing: border-box; max-width: calc(100vw - 24px); }
       }
     </style>
-  <script type="module" crossorigin src="/assets/index-DpU7S0td.js"></script>
+  <script type="module" crossorigin src="/assets/index-GUGUBSrf.js"></script>
 <link rel="manifest" href="/manifest.webmanifest"></head>
 <body>
 </body>

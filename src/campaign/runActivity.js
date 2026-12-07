@@ -14,6 +14,7 @@ import { setGameTitleOverride, setGameAssist, statT } from './activities/lib/min
 import { isFieldCampaign, getCampaignClimate, getCampaignForCharacter } from '../campaigns/campaignRegistry.js';
 import { getFieldNote } from './fieldNotes.js';
 import { hasPerk, perkName, perkUsesLeft, spendPerkUse, commandSize, PERK_INFO } from './rank.js';
+import { getAilment, withAilmentEffects, describeEffects } from './ailments.js';
 
 const IT_HYDRATION_COST = 20;
 const IT_PASS_THRESHOLD = 0.6;
@@ -185,7 +186,7 @@ export function runActivity(character, activityId, dayMeta = {}) {
         bodyEl.innerHTML = '';
 
         setGameTitleOverride(null);
-        const itResult = await runIncentiveTraining(bodyEl, workingCharacter);
+        const itResult = await runIncentiveTraining(bodyEl, withAilmentEffects(workingCharacter));
         setGameTitleOverride(field ? dayMeta.title : null);
         panelEl.classList.remove('recruiter-panel--pullup');
 
@@ -193,7 +194,7 @@ export function runActivity(character, activityId, dayMeta = {}) {
           titleEl.textContent = dayMeta.title ?? activity.title;
           subtitleEl.textContent = 'Retry — no second IT';
           bodyEl.innerHTML = '';
-          const retryRaw = await activity.run(bodyEl, workingCharacter, dayMeta);
+          const retryRaw = await activity.run(bodyEl, withAilmentEffects(workingCharacter), dayMeta);
           const retryResult = {
             ...retryRaw,
             stats: retryRaw.stats ?? themedStats
@@ -230,6 +231,13 @@ export function runActivity(character, activityId, dayMeta = {}) {
         : '';
     }
 
+    function ailmentHtml() {
+      const ailment = getAilment(workingCharacter);
+      return ailment
+        ? `<p class="recruiter-copy recruiter-copy--small sickcall-effects"><strong>${ailment.def.name}:</strong> ${describeEffects(ailment.def)}</p>`
+        : '';
+    }
+
     function perkButtonsHtml() {
       if (!scheduled) return '';
       return ['skate', 'delegate']
@@ -250,8 +258,8 @@ export function runActivity(character, activityId, dayMeta = {}) {
     function showIntro() {
       titleEl.textContent = dayMeta.title ?? activity.title;
       subtitleEl.textContent = subtitle;
-      bodyEl.innerHTML = `<p class="recruiter-copy">${touchCopy(intro)}</p>${intelHtml()}`;
-      actionsEl.innerHTML = `${perkButtonsHtml()}<button type="button" class="btn btn-primary" id="activity-begin">Begin</button>`;
+      bodyEl.innerHTML = `<p class="recruiter-copy">${touchCopy(intro)}</p>${ailmentHtml()}${intelHtml()}`;
+      actionsEl.innerHTML = `${perkButtonsHtml()}<button type="button" class="btn btn-primary" id="activity-begin">${activity.beginLabel ?? 'Begin'}</button>`;
       actionsEl.querySelectorAll('[data-perk]').forEach(btn => {
         btn.addEventListener('click', () => usePerk(btn.dataset.perk), { once: true });
       });
@@ -262,7 +270,7 @@ export function runActivity(character, activityId, dayMeta = {}) {
         actionsEl.innerHTML = '';
         bodyEl.innerHTML = '';
 
-        const rawResult = await activity.run(bodyEl, workingCharacter, dayMeta);
+        const rawResult = await activity.run(bodyEl, withAilmentEffects(workingCharacter), dayMeta);
         const result = {
           ...rawResult,
           stats: rawResult.stats ?? themedStats

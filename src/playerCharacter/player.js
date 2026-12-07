@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { createRecruitSprite, applyAppearanceToSprite } from '../character/appearance.js';
 import { BASE_STAT, dexterityToWalkSpeedMultiplier } from '../character/stats.js';
 import { ISO_YAW } from '../art/assetLoader.js';
+import { getAilmentWalkMultiplier } from '../campaign/ailments.js';
 
 /** Base world units per second at average dexterity (10) */
 const BASE_WALK_SPEED = 14;/** Stop moving when within this distance of the target */
@@ -46,7 +47,7 @@ export class Player extends THREE.Group {
 
   getWalkSpeed() {
     const dex = this.character?.stats?.dexterity ?? BASE_STAT;
-    return BASE_WALK_SPEED * dexterityToWalkSpeedMultiplier(dex);
+    return BASE_WALK_SPEED * dexterityToWalkSpeedMultiplier(dex) * getAilmentWalkMultiplier(this.character);
   }
 
   /**

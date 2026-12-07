@@ -397,7 +397,7 @@ export function runQTESequence(container, character, {
     }
 
     function commandHtml(step, prep) {
-      const key = keyButtonHtml(step.code, 'prep');
+      const key = keyButtonHtml(step.code, 'prep', step.role);
       const note = '<div class="mg-phase-note">STAND FAST — wait for the command</div>';
       if (!sc) {
         return `
@@ -801,25 +801,55 @@ export function runInspectionBoard(container, character, {
 
 /**
  * Multiple choice rounds (distinct from ASVAB — used for matching/fill-in).
+ * With a `scene` (same MinigameScene hooks as runQTESequence; onPrep = round shown,
+ * onHit/onMiss = answer picked), each answer gets a hit/miss flash and a result pause.
+ * @param {{ rounds: { prompt: string, choices: string[], answer: number }[], title?: string, hint?: string,
+ *   character?: object, scene?: MinigameScene | ((character: object) => MinigameScene) }} opts
  */
-export function runChoiceRounds(container, { rounds, title, hint }) {
+export function runChoiceRounds(container, { rounds, title, hint, character = null, scene }) {
   return new Promise(resolve => {
     const ui = mountGame(container, { title, hint });
     appendIntel(ui, 'one wrong answer is struck out each round.');
     let index = 0;
     let correct = 0;
+    let timer = null;
+
+    const sc = typeof scene === 'function' ? scene(character) : scene ?? null;
+    let host = ui.main;
+    let loop = null;
+    if (sc) {
+      ui.main.classList.add('mg-main--scene');
+      ui.main.innerHTML = '<div class="mg-stage"></div><div class="mg-stage-cmd mg-stage-cmd--choices"></div>';
+      host = ui.main.querySelector('.mg-stage-cmd');
+      callScene(sc, 'mount', ui.main.querySelector('.mg-stage'), character, {
+        ui, steps: rounds, resultMs: RESULT_PAUSE_MS, setMeter: f => setMeter(ui, f)
+      });
+      if (typeof sc.onTick === 'function') {
+        loop = createLoop({ onTick: (_, elapsed, dt) => callScene(sc, 'onTick', dt, elapsed) });
+      }
+    }
+
+    function teardown() {
+      clearTimeout(timer);
+      loop?.stop();
+      callScene(sc, 'dispose');
+      ui.dispose();
+      resolve({ score: correct / rounds.length, correct, total: rounds.length });
+    }
 
     function next() {
       if (index >= rounds.length) {
-        ui.dispose();
-        resolve({ score: correct / rounds.length, correct, total: rounds.length });
+        const hold = sc?.holdMs ?? 0;
+        if (hold > 0) timer = setTimeout(teardown, hold);
+        else teardown();
         return;
       }
       const r = rounds[index];
       const choices = [...r.choices].sort(() => Math.random() - 0.5);
       const wrong = r.choices.map((_, i) => i).filter(i => i !== r.answer);
       const struck = assist.intel && wrong.length > 1 ? wrong[Math.floor(Math.random() * wrong.length)] : -1;
-      ui.main.innerHTML = `
+      callScene(sc, 'onPrep', { ...r, index });
+      host.innerHTML = `
         <div class="mg-prompt">${r.prompt}</div>
         <div class="mg-choices">${choices.map(c => {
           const i = r.choices.indexOf(c);
@@ -833,9 +863,15 @@ export function runChoiceRounds(container, { rounds, title, hint }) {
         const btn = e.target.closest('.mg-choice');
         if (!btn || btn.disabled) return;
         ui.main.onclick = null;
-        if (Number(btn.dataset.i) === r.answer) correct++;
+        const hit = Number(btn.dataset.i) === r.answer;
+        if (hit) correct++;
         index++;
-        next();
+        if (!sc) { next(); return; }
+        host.querySelectorAll('.mg-choice').forEach(b => { b.disabled = true; });
+        btn.classList.add(hit ? 'mg-choice--hit' : 'mg-choice--miss');
+        flashResult(ui, hit ? 'hit' : 'miss');
+        callScene(sc, hit ? 'onHit' : 'onMiss', { ...r, index: index - 1, picked: Number(btn.dataset.i) });
+        timer = setTimeout(next, RESULT_PAUSE_MS * 2);
       };
     }
     next();

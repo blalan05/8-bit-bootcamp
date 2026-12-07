@@ -3,6 +3,7 @@ import { getBackgroundById } from './createCharacter.js';
 import { isSandbox } from '../campaign/campaignState.js';
 import { getCampaignForCharacter, getCampaignClimate } from '../campaigns/campaignRegistry.js';
 import { rankedName } from '../campaign/rank.js';
+import { getAilment, withAilmentEffects, describeEffects } from '../campaign/ailments.js';
 
 export function createRecruitHUD(character) {
   const el = document.createElement('div');
@@ -17,12 +18,20 @@ export function createRecruitHUD(character) {
     const bg = getBackgroundById(character.backgroundId);
     const campaignDef = getCampaignForCharacter(character);
     const climate = getCampaignClimate(character);
-    const statRows = STAT_KEYS.map(key => `
-      <div class="recruit-stat" title="${STAT_TOOLTIPS[key]}">
+    const ailment = getAilment(character);
+    const effective = withAilmentEffects(character).stats;
+    const statRows = STAT_KEYS.map(key => {
+      const sick = effective[key] < character.stats[key];
+      return `
+      <div class="recruit-stat" title="${STAT_TOOLTIPS[key]}${sick ? ` (${ailment.def.name}: ${character.stats[key]} when healthy)` : ''}">
         <span class="recruit-stat-label">${formatStatLabel(key)}</span>
-        <span class="recruit-stat-value">${character.stats[key]}</span>
+        <span class="recruit-stat-value${sick ? ' recruit-stat-value--sick' : ''}">${effective[key]}</span>
       </div>
-    `).join('');
+    `;
+    }).join('');
+    const ailmentRow = ailment
+      ? `<div class="recruit-ailment" title="${describeEffects(ailment.def)}">${ailment.def.name} · ${ailment.daysLeft} day${ailment.daysLeft === 1 ? '' : 's'}${ailment.treated ? ' · treated' : ''}</div>`
+      : '';
 
     const campaign = character.campaign;
     const sandbox = isSandbox(character);
@@ -60,6 +69,7 @@ export function createRecruitHUD(character) {
       <div class="recruit-hud-name">${rankedName(character)} ${modeBadge}</div>
       <div class="recruit-hud-meta">${weekMeta} · ${bg.name} ${tokenBadge}</div>
       ${hydrationBar}
+      ${ailmentRow}
       <div class="recruit-hud-stats">${statRows}</div>
     `;
   }

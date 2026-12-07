@@ -319,23 +319,34 @@ export function showHeatExhaustion(character) {
  * Ironman recycle token consumed — run continues.
  * @param {object} character
  * @param {string} reason
+ * @param {string} [detail]
  */
-export function showRecycled(character, reason) {
+export function showRecycled(character, reason, detail) {
   const climate = getCampaignClimate(character);
   const field = getCampaignForCharacter(character).usesRecruiter === false;
   const labels = {
     performance: 'Performance Drop',
-    heat: climate.casualtyLabel
+    heat: detail ?? climate.casualtyLabel,
+    medical: detail ?? 'Medical Drop',
+    nd: detail ?? 'Negligent Discharge'
   };
+  const medical = reason === 'medical';
+  const nd = reason === 'nd';
   const copy = field
     ? {
       title: 'Back in the Fight',
-      body: 'Your squad leader vouched for you. One token consumed. Do not fail again.',
+      body: medical
+        ? 'You recovered at the field hospital and talked your way back to your unit. One token consumed. Stay healthy.'
+        : 'Your squad leader vouched for you. One token consumed. Do not fail again.',
       button: 'Continue Mission'
     }
     : {
       title: 'Recycled',
-      body: 'Your recycle paperwork was approved. One token consumed. Do not fail again.',
+      body: medical
+        ? 'You healed up in Medical Rehabilitation Platoon and were picked up by a new platoon. One token consumed. Stay healthy.'
+        : nd
+          ? 'After the investigation, the company commander recycled you instead of separating you. One token consumed. Clear your weapon.'
+          : 'Your recycle paperwork was approved. One token consumed. Do not fail again.',
       button: 'Continue Training'
     };
   return new Promise(resolve => {
@@ -364,14 +375,17 @@ export function showRecycled(character, reason) {
  * @param {object} character
  * @param {string} reason
  * @param {number} gritEarned
+ * @param {string} [detail]
  */
-export function showRunEnd(character, reason, gritEarned) {
+export function showRunEnd(character, reason, gritEarned, detail) {
   const campaign = getCampaignForCharacter(character);
   const climate = getCampaignClimate(character);
   const periodLabel = campaign.periodLabel ?? 'Week';
   const labels = {
     performance: 'Performance Drop',
-    heat: climate.casualtyLabel
+    heat: detail ?? climate.casualtyLabel,
+    medical: `${campaign.usesRecruiter === false ? 'Medevac' : 'Medical Drop'}${detail ? ` — ${detail}` : ''}`,
+    nd: detail ?? 'Negligent Discharge'
   };
   const week = character.campaign?.week ?? 1;
   const readiness = character.campaign?.readiness ?? 0;

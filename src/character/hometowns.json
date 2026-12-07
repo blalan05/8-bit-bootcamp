@@ -1,0 +1,56 @@
+[
+  {
+    "id": "big_city",
+    "name": "Big City",
+    "city": "Chicago, Illinois",
+    "short": "Chicago",
+    "description": "Street smart and quick to read people. More train rides than long runs.",
+    "diLine": "CHICAGO, HUH? THIS AIN'T THE CITY, RECRUIT. NOBODY HERE IS IMPRESSED.",
+    "modifiers": { "intelligence": 1, "endurance": -1 }
+  },
+  {
+    "id": "farm_town",
+    "name": "Farm Town",
+    "city": "Ames, Iowa",
+    "short": "Iowa",
+    "description": "Hauled feed and hay bales since you could walk. Strong, never in a hurry.",
+    "diLine": "IOWA! YOU MOVE LIKE A TRACTOR, RECRUIT. LET'S SEE IF YOU WORK LIKE ONE.",
+    "modifiers": { "strength": 1, "dexterity": -1 }
+  },
+  {
+    "id": "mountain_town",
+    "name": "Mountain Town",
+    "city": "Leadville, Colorado",
+    "short": "Colorado",
+    "description": "Thin air built your lungs. Small town, not many people to lead.",
+    "diLine": "COLORADO! YOU THINK SEA-LEVEL AIR MAKES THIS EASY? IT WON'T.",
+    "modifiers": { "endurance": 1, "leadership": -1 }
+  },
+  {
+    "id": "coastal_town",
+    "name": "Coastal Town",
+    "city": "Bar Harbor, Maine",
+    "short": "Maine",
+    "description": "Grew up on boats and in cold surf. Nimble and at home in the water, lean frame.",
+    "diLine": "MAINE! YOU'RE A LONG WAY FROM YOUR LOBSTER BOAT, RECRUIT.",
+    "modifiers": { "dexterity": 1, "strength": -1 }
+  },
+  {
+    "id": "desert_town",
+    "name": "Desert Town",
+    "city": "Yuma, Arizona",
+    "short": "Arizona",
+    "description": "Raised in 115-degree summers. Heat doesn't scare you, but you're wiry.",
+    "diLine": "ARIZONA! YOU THINK YOU KNOW HEAT? WAIT TILL THE CRUCIBLE.",
+    "modifiers": { "endurance": 1, "strength": -1 }
+  },
+  {
+    "id": "base_kid",
+    "name": "Military Base Kid",
+    "city": "Jacksonville, North Carolina",
+    "short": "Camp Lejeune",
+    "description": "Grew up outside Camp Lejeune. You know the customs and carry yourself well, but changing schools every few years cost you.",
+    "diLine": "A LEJEUNE BRAT! YOUR FAMILY'S RANK DOESN'T COME WITH YOU, RECRUIT.",
+    "modifiers": { "leadership": 1, "intelligence": -1 }
+  }
+]

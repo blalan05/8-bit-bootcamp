@@ -1,83 +1,17 @@
 import { buildActivityResult } from '../../activityRegistry.js';
 import {
   mountGame, setMeter, setProgress, flashResult, createLoop, bindKeys,
-  runQTESequence, runChoiceRounds, runClickSequence, avgStatT, touchCopy
+  runQTESequence, runChoiceRounds, avgStatT, touchCopy
 } from '../lib/minigameKit.js';
-import { runSteadyAim } from './phaseAGames.js';
 import { runLandNav } from './phaseBGames.js';
 import { escapeHtml } from '../../../ui/html.js';
+import { getCharacterHometown } from '../../../character/createCharacter.js';
 
-export async function runHumpPrep(container, character) {
-  return new Promise(resolve => {
-    const ui = mountGame(container, { title: 'Full Gear Hike', hint: 'Hold W to march · I (arms up) to lift a falling teammate (costs stamina)' });
-    let progress = 0;
-    let stamina = 1;
-    let marching = false;
-    let events = 0;
+export { runHumpPrep } from './humpHike.js';
 
-    ui.main.innerHTML = `<div class="mg-hike-bar"><div class="mg-hike-fill" id="mg-hike-fill"></div></div>`;
-    const fill = ui.main.querySelector('#mg-hike-fill');
+export { runReactionCourse } from './reactionCourse.js';
 
-    const loop = createLoop({
-      onTick: (_, __, dt) => {
-        if (marching) {
-          progress += 0.15 * (dt / 16);
-          stamina -= 0.001 * (dt / 16);
-          fill.style.width = `${Math.min(100, progress)}%`;
-          setMeter(ui, stamina);
-        }
-        if (stamina <= 0) { stamina = 0; marching = false; }
-        if (progress >= 100) end(0.85);
-      }
-    });
-
-    let eventTimer = setInterval(() => {
-      if (events < 3 && Math.random() > 0.5) {
-        events++;
-        ui.hint.textContent = touchCopy('Buddy falling back! Press I to lift him (+LDR, -stamina)');
-        ui._helpNeeded = true;
-      }
-    }, 5000);
-
-    const unbind = bindKeys(['KeyW', 'KeyI'], (code) => {
-      if (code === 'KeyW' && stamina > 0) marching = true;
-      if (code === 'KeyI' && ui._helpNeeded) {
-        ui._helpNeeded = false;
-        stamina -= 0.15;
-        ui.hint.textContent = 'Good leadership. Keep marching.';
-        ui._ldrBonus = (ui._ldrBonus ?? 0) + 1;
-      }
-    });
-    window.addEventListener('keyup', (e) => { if (e.code === 'KeyW') marching = false; });
-
-    function end(base) {
-      clearInterval(eventTimer);
-      loop.stop();
-      unbind();
-      const bonus = (ui._ldrBonus ?? 0) * 0.05;
-      ui.dispose();
-      resolve(buildActivityResult(Math.min(1, base + bonus), ['endurance', 'leadership'], { progress, ldrHelps: ui._ldrBonus ?? 0 }));
-    }
-    setMeter(ui, 1);
-  });
-}
-
-export async function runReactionCourse(container, character) {
-  const sequence = ['Plank A', 'Rope swing', 'Barrel roll', 'Plank B', 'Team pull'];
-  const r = await runClickSequence(container, {
-    items: sequence,
-    correctOrder: sequence,
-    timeMs: 18000,
-    title: 'Reaction Course',
-    hint: 'Sequence the crossing in the fewest correct moves'
-  });
-  return buildActivityResult(r.score, ['intelligence', 'leadership'], r);
-}
-
-export async function runCrucibleDay(container, character) {
-  const aim = await runSteadyAim(container, character);
-  return buildActivityResult(aim.score * 0.9, ['endurance', 'strength'], { station: 'day', ...aim.details });
-}
+export { runCrucibleDay } from './crucibleDay.js';
 
 export async function runCrucibleNight(container, character) {
   const prompts = [
@@ -202,11 +136,13 @@ export async function runFamilyDay(container, character) {
     const overlay = document.createElement('div');
     overlay.className = 'menu-overlay';
     const readiness = character.campaign?.readiness ?? 0;
+    const home = getCharacterHometown(character);
+    const trip = home ? `They made the trip from ${home.city}. ` : '';
     overlay.innerHTML = `
       <div class="menu-panel schedule-panel">
         <h2 class="menu-title">Family Day</h2>
         <p class="menu-subtitle">${character.name} — show them the depot</p>
-        <p class="recruiter-copy">Your family sees a different person than the one who left home. Readiness: ${readiness}%.</p>
+        <p class="recruiter-copy">${trip}Your family sees a different person than the one who left home. Readiness: ${readiness}%.</p>
         <p class="recruiter-copy">You walk them past the Parade Deck, the Chow Hall, the barracks. They don't fully understand what you went through — but they see the pride.</p>
         <div class="schedule-actions">
           <button type="button" class="btn btn-primary" id="family-ok">Continue</button>
@@ -271,6 +207,7 @@ export async function runCampaignHonors(container, character) {
 }
 
 export async function runGraduationParade(container, character) {
+  const home = getCharacterHometown(character);
   const prompts = [
     { label: 'PRESENT ARMS' },
     { label: 'ORDER ARMS' },
@@ -283,7 +220,7 @@ export async function runGraduationParade(container, character) {
     prompts,
     statKeys: ['leadership'],
     title: 'Graduation Parade',
-    hint: 'Final drill — then receive the Eagle, Globe, and Anchor'
+    hint: `Final drill — then receive the Eagle, Globe, and Anchor${home ? `. Your family from ${home.short} is in the stands.` : ''}`
   });
   return buildActivityResult(Math.max(0.85, r.score), ['leadership'], r);
 }

@@ -1,9 +1,10 @@
 /**
- * Pool mini-game scenes for runQTESequence: Swim Qual lane (side view) and Gear Shed (underwater).
+ * Pool mini-game scenes: the Swim Qual lane (side view, driven by swim/swimQual.js) and the Gear
+ * Shed rig (underwater at the deep end, driven by swim/gearShed.js).
  * Native 160×80 canvas, sprites from in-code palette rows tinted with the recruit's skin/hair.
  */
 import {
-  createPixelStage, createBuffer, spriteFromRows, drawLine, drawOutline, px,
+  createBuffer, spriteFromRows, drawLine, px,
   drawPixelText, pixelTextWidth, recruitColors, createParticles,
   clamp, lerp, easeOut, easeInOut
 } from '../lib/pixelArt.js';
@@ -120,15 +121,6 @@ function drawSparkle(ctx, x, y, t, color = ACCENT) {
   px(ctx, x, y, '#ffffff');
 }
 
-function meterSync(info) {
-  let last = -1;
-  return value => {
-    if (Math.abs(value - last) < 0.004) return;
-    last = value;
-    info?.setMeter?.(value);
-  };
-}
-
 /* ====================================================================== */
 /* Swim Qual: side view of one 25 m lane                                   */
 /* ====================================================================== */
@@ -179,13 +171,6 @@ const SWIM_HEADS = {
   ]
 };
 const FLAG_COLORS = ['#d84a4a', '#f0f0f0', '#3a64c8'];
-
-function swimKind(step) {
-  const label = String(step.label).toUpperCase();
-  if (/TURN|PUSH OFF/.test(label)) return 'turn';
-  if (/BREATHE/.test(label)) return 'breathe';
-  return 'stroke';
-}
 
 function buildSwimBackdrop() {
   const width = W + Math.ceil((SWIM.WORLD_W - W) / 2) + 2;
@@ -274,32 +259,53 @@ function buildSwimWorld() {
   return canvas;
 }
 
-/** @returns {import('../lib/minigameKit.js').MinigameScene} */
-export function createSwimScene() {
-  let stage = null;
-  let buf = null;
-  let backdrop = null;
-  let world = null;
-  let sprites = null;
-  let colors = null;
-  let info = null;
-  let syncMeter = () => {};
+const FLIP_MS = 650;
+const PUSH_MS = 900;
+const SLIP_MS = 1100;
+const DRAG_MS = 700;
+/** Tread water: below this height the recruit's mouth is under the surface. */
+export const TREAD_MOUTH_H = 0.6;
+
+/** Lane geometry the swim activity needs (world px). */
+export const SWIM_LANE = {
+  START: SWIM.START, FAR: SWIM.FAR, PX_PER_M, START_X, FLIP_X, SET_X,
+  /** Head reaches the far wall without a turn */
+  WALL_X: SWIM.FAR - 26,
+  /** Hand touches the start wall on the way back */
+  FINISH_X: SWIM.START + 26
+};
+
+/**
+ * One swimmer in a 25 m lane, driven directly by the swim activity: half-strokes (one arm pulls
+ * while the other recovers), breaths, flip turn and push-off, then treading water at the wall.
+ */
+export function createSwimLane(character) {
+  const colors = recruitColors(character);
+  const pal = { ...SWIM_PAL, s: colors.skin, S: colors.skinShade, h: colors.hair, H: colors.hairShade };
+  const frontPal = { ...GEAR_PAL, s: colors.skin, S: colors.skinShade, h: colors.hair, H: colors.hairShade };
+  const sprites = {
+    torso: spriteFromRows(SWIM_TORSO, pal),
+    heads: Object.fromEntries(Object.entries(SWIM_HEADS).map(([k, rows]) => [k, spriteFromRows(rows, pal)])),
+    front: Object.fromEntries(Object.entries(GEAR_HEADS).map(([k, rows]) => [k, spriteFromRows(rows, frontPal)]))
+  };
+  const buf = createBuffer(BW, BH);
+  const fig = createBuffer(W, H);
+  const backdrop = buildSwimBackdrop();
+  const world = buildSwimWorld();
   const parts = createParticles();
+  const surfaceAt = () => SWIM.SURF;
+  const norm = v => ((v % TAU) + TAU) % TAU;
   let t = 0;
-  let cam = 0;
-  let air = 1;
-  let kind = 'stroke';
+  let cam = clamp(START_X - 66, 0, SWIM.WORLD_W - W);
 
   const s = {
-    x: START_X, vx: 0, sx: 1, sy: 1, rot: 0, depth: 0, sink: 0, sinkHold: 0,
-    arms: { near: COCKED, far: REACH }, armAnim: null,
-    head: 'down', headLift: 0, gaspT: 0, sputterT: 0,
-    tuck: 0, kp: 0, kickAmp: 1,
-    mode: 'swim', modeT: 0, x0: START_X, flipArms: false,
-    marker: null, wallFlash: false, exhaleT: 300
+    x: START_X, dir: 1, v: 0, sx: 1, sy: 1, rot: 0, depth: 0, sink: 0, sinkHold: 0,
+    arms: { near: REACH, far: REACH + Math.PI }, armAnim: null,
+    head: 'down', headLift: 0, gaspT: 0, sputterT: 0, stallT: 0,
+    tuck: 0, kp: 0, kickAmp: 1, mode: 'swim', modeT: 0, x0: START_X, flipArms: false, pushGood: true,
+    marker: null, wallFlash: false, exhaleT: 300,
+    tread: { h: 0.8, scull: 0, sculling: false, kickT: 0, side: 0, gasp: 0 }
   };
-
-  const surfaceAt = () => SWIM.SURF;
 
   function forwardTo(cur, target) {
     return cur + (((target - cur) % TAU) + TAU) % TAU;
@@ -311,14 +317,6 @@ export function createSwimScene() {
 
   function holdPose(near, far, dur = 300) {
     animateArms(forwardTo(s.arms.near, near), forwardTo(s.arms.far, far), dur);
-  }
-
-  function stroke(dur = 520) {
-    const n = s.armAnim ? s.armAnim.toN : s.arms.near;
-    const f = s.armAnim ? s.armAnim.toF : s.arms.far;
-    s.arms.near = n;
-    s.arms.far = f;
-    animateArms(n + TAU, f + TAU, dur);
   }
 
   function armPts(theta) {
@@ -400,6 +398,50 @@ export function createSwimScene() {
     b.globalCompositeOperation = 'source-over';
   }
 
+  /** Upright, front-facing recruit treading water: sculling hands, alternating eggbeater kicks. */
+  function drawTreader(ctx, camX) {
+    const tr = s.tread;
+    const g = fig.ctx;
+    g.clearRect(0, 0, W, H);
+    const cx = Math.round(s.x - camX);
+    const top = Math.round(SWIM.SURF - 10 + (1 - tr.h) * 12);
+    const hipY = top + 21;
+    for (const [side, sign] of [[0, -1], [1, 1]]) {
+      const k = tr.kickT > 0 && tr.side === side ? Math.sin((1 - tr.kickT / 260) * Math.PI) : 0;
+      const kx = cx + sign * (3 + Math.round(k * 4));
+      const ky = hipY + 6 - Math.round(k * 2);
+      drawLine(g, cx + sign * 2, hipY, kx, ky, SWIM_PAL.O, 3);
+      drawLine(g, kx, ky, cx + sign * 3, hipY + 12 - Math.round(k * 3), SWIM_PAL.O, 3);
+      px(g, cx + sign * 3 - 1, hipY + 12 - Math.round(k * 3), colors.skinShade, 3, 2);
+    }
+    px(g, cx - 5, top + 10, SWIM_PAL.o, 10, 12);
+    px(g, cx + 4, top + 10, SWIM_PAL.O, 1, 12);
+    // Sculling: hands sweep in and out just under the surface; idle, they hang
+    const shY = top + 11;
+    const sw = tr.sculling ? Math.round(Math.sin(tr.scull * 0.014) * 3) : 0;
+    const reach = tr.sculling ? 11 : 7;
+    const handY = tr.sculling ? Math.max(shY + 3, SWIM.SURF + 2) : shY + 9;
+    drawLine(g, cx - 5, shY, cx - reach - sw, handY, SWIM_PAL.o, 2);
+    drawLine(g, cx + 4, shY, cx + reach - 1 + sw, handY, SWIM_PAL.o, 2);
+    px(g, cx - reach - 2 - sw, handY, colors.skinShade, 2, 2);
+    px(g, cx + reach + sw, handY, colors.skinShade, 2, 2);
+    if (tr.sculling && Math.abs(sw) >= 2) {
+      px(g, cx - reach - 3 - sw, handY + 2, '#bfe8ff', 1, 1);
+      px(g, cx + reach + 2 + sw, handY + 2, '#bfe8ff', 1, 1);
+    }
+    px(g, cx - 1, top + 9, colors.skinShade, 2, 1);
+    const head = tr.h < TREAD_MOUTH_H ? 'strain' : tr.gasp > 0 ? 'gasp' : 'hold';
+    g.drawImage(sprites.front[head], cx - 4, top + 1);
+    g.globalCompositeOperation = 'source-atop';
+    g.fillStyle = 'rgba(28, 100, 180, 0.55)';
+    g.fillRect(0, SWIM.SURF + 1, W, H);
+    g.globalCompositeOperation = 'source-over';
+    ctx.drawImage(fig.canvas, 0, 0);
+    const ring = 6 + (tr.kickT > 0 ? 1 : 0);
+    px(ctx, cx - ring, SWIM.SURF, '#e8f6ff', 3, 1);
+    px(ctx, cx + ring - 2, SWIM.SURF, '#e8f6ff', 3, 1);
+  }
+
   function headWorld() {
     return toWorld(OX + 24, OY - s.headLift);
   }
@@ -447,16 +489,16 @@ export function createSwimScene() {
       }
     }
     if (a.t >= a.dur) {
-      const norm = v => ((v % TAU) + TAU) % TAU;
       s.arms.near = norm(a.toN);
       s.arms.far = norm(a.toF);
       s.armAnim = null;
     }
   }
 
-  function updateSwimmer(dt) {
+  function update(dt) {
+    t += dt;
     s.modeT += dt;
-    s.kp += dt * 0.014;
+    s.kp += dt * (s.mode === 'tread' ? 0.02 : 0.014);
     updateArms(dt);
 
     if (s.gaspT > 0) {
@@ -471,49 +513,61 @@ export function createSwimScene() {
     else s.sink *= Math.exp(-dt / 350);
 
     if (s.mode === 'swim') {
-      s.x = Math.min(FLIP_X, s.x + s.vx * dt);
-      s.vx *= Math.exp(-dt / 500);
-    } else if (s.mode === 'approach') {
-      const p = s.modeT / info.prepMs;
-      if (p < 0.6) {
-        s.x = lerp(s.x0, FLIP_X, easeInOut(p / 0.6));
-        s.kickAmp = 1;
-      } else {
-        const f = clamp((p - 0.6) / 0.4, 0, 1);
-        if (!s.flipArms) {
-          s.flipArms = true;
-          holdPose(Math.PI / 2 + 0.5, Math.PI / 2 + 0.5, 250);
-          splash(parts, s.x + 10, SWIM.SURF, 6, 1);
-        }
-        s.x = lerp(FLIP_X, SET_X, f);
-        s.rot = Math.PI * easeInOut(f);
-        s.tuck = clamp(f * 2.5, 0, 1);
-        s.depth = 12 * Math.sin(f * Math.PI / 2);
-        s.kickAmp = 0;
-        if (Math.random() < dt * 0.03) {
-          const [wx, wy] = toWorld(OX, OY);
-          bubble(parts, wx, wy);
-        }
+      if (s.stallT > 0) {
+        s.stallT -= dt;
+        s.v *= Math.exp(-dt / 120);
       }
-    } else if (s.mode === 'push' || s.mode === 'slip') {
-      const push = s.mode === 'push';
-      const twistMs = push ? 450 : 1000;
+      s.x += s.dir * s.v * dt;
+      s.v *= Math.exp(-dt / DRAG_MS);
+      s.kickAmp = 0.5 + Math.min(1, s.v / 0.03) * 0.7;
+    } else if (s.mode === 'bump') {
+      s.v = 0;
+      if (s.modeT >= 500) flip(false);
+    } else if (s.mode === 'flip') {
+      const f = clamp(s.modeT / FLIP_MS, 0, 1);
+      if (!s.flipArms) {
+        s.flipArms = true;
+        holdPose(Math.PI / 2 + 0.5, Math.PI / 2 + 0.5, 250);
+        splash(parts, s.x + 10, SWIM.SURF, 6, 1);
+      }
+      s.x = lerp(s.x0, SET_X, easeInOut(f));
+      s.rot = Math.PI * easeInOut(f);
+      s.tuck = clamp(f * 2.5, 0, 1);
+      s.depth = 12 * Math.sin(f * Math.PI / 2);
+      s.kickAmp = 0;
+      if (Math.random() < dt * 0.03) {
+        const [wx, wy] = toWorld(OX, OY);
+        bubble(parts, wx, wy);
+      }
+      if (f >= 1) {
+        Object.assign(s, { x: SET_X, rot: 0, sx: -1, sy: -1, depth: 12, tuck: 1, dir: -1, mode: 'push', modeT: 0 });
+        s.v = s.pushGood ? 0.09 : 0.035;
+        holdPose(-0.05, -0.05, 220);
+        for (let i = 0; i < (s.pushGood ? 10 : 4); i++) bubble(parts, SWIM.FAR - 2, baseY() - 6 + Math.random() * 10, { size: 2 });
+      }
+    } else if (s.mode === 'push') {
+      const good = s.pushGood;
+      const twistMs = good ? 450 : 1000;
       const v = lerp(-1, 1, easeInOut(clamp(s.modeT / twistMs, 0, 1)));
       s.sy = v < -0.6 ? -1 : v < 0 ? -0.5 : v < 0.6 ? 0.5 : 1;
-      s.tuck = Math.max(0, 1 - s.modeT / (push ? 200 : 700));
-      s.depth = (push ? 12 : 9) * (1 - easeOut(clamp(s.modeT / 900, 0, 1))) + (push ? 0 : 3);
-      s.x = Math.max(SWIM.START + 30, s.x + s.vx * dt);
-      s.vx *= Math.exp(-dt / (push ? 650 : 900));
-      if (push && s.modeT < 700 && Math.random() < dt * 0.06) {
+      s.tuck = Math.max(0, 1 - s.modeT / (good ? 200 : 700));
+      s.depth = 12 * (1 - easeOut(clamp(s.modeT / (good ? PUSH_MS : SLIP_MS), 0, 1)));
+      s.x += s.dir * s.v * dt;
+      s.v *= Math.exp(-dt / 650);
+      if (good && s.modeT < 700 && Math.random() < dt * 0.06) {
         const p = legPts(legPose().near);
         const [wx, wy] = toWorld(p.fx, p.fy);
         bubble(parts, wx, wy, { size: Math.random() < 0.5 ? 2 : 1 });
       }
-      if (push && s.modeT > 520 && !s.armAnim) {
-        s.kickAmp = 1;
-        stroke(520);
-        s.vx = Math.min(s.vx, -0.08);
+      if (s.modeT >= (good ? PUSH_MS : SLIP_MS)) {
+        Object.assign(s, { mode: 'swim', sy: 1, depth: 0, tuck: 0, kickAmp: 1 });
+        holdPose(REACH, REACH + Math.PI, 300);
       }
+    } else if (s.mode === 'tread') {
+      const tr = s.tread;
+      if (tr.sculling) tr.scull += dt;
+      tr.kickT = Math.max(0, tr.kickT - dt);
+      tr.gasp = Math.max(0, tr.gasp - dt);
     }
 
     // Exhale bubbles and kick churn while swimming face-down
@@ -525,20 +579,22 @@ export function createSwimScene() {
         bubble(parts, hx, hy + 2);
       }
     }
-    if (s.kickAmp > 0 && s.tuck < 0.5 && Math.random() < dt * 0.014) {
+    if (s.mode !== 'tread' && s.kickAmp > 0 && s.tuck < 0.5 && Math.random() < dt * 0.014) {
       const p = legPts(legPose().near);
       const [wx, wy] = toWorld(p.fx, p.fy);
       if (wy <= SWIM.SURF + 1) splash(parts, wx, SWIM.SURF, 2, 0.5);
       else bubble(parts, wx, wy);
     }
-
-    if (s.head !== 'gasp') air = Math.max(0.05, air - dt / 15000);
-    syncMeter(air);
+    updateParticles(parts, dt, surfaceAt);
   }
 
-  function render() {
-    const { ctx } = stage;
-    const target = clamp(s.x - (s.sx > 0 ? 66 : 94), 0, SWIM.WORLD_W - W);
+  function flip(good) {
+    Object.assign(s, { mode: 'flip', modeT: 0, x0: s.x, flipArms: false, pushGood: good, wallFlash: false, marker: null, head: 'down', headLift: 0 });
+  }
+
+  function render(ctx, { air = 1, hud = true } = {}) {
+    const tread = s.mode === 'tread';
+    const target = tread ? 0 : clamp(s.x - (s.sx > 0 ? 66 : 94), 0, SWIM.WORLD_W - W);
     const camX = Math.round(cam = lerp(cam, target, 0.08));
     const blink = Math.floor(t / 150) % 2 === 0;
 
@@ -583,176 +639,108 @@ export function createSwimScene() {
       }
     }
 
-    // Swimmer's shadow on the pool floor
-    const shadowX = Math.round(s.x - camX - 22);
-    px(ctx, shadowX + 4, SWIM.FLOOR + 1, 'rgba(10, 30, 60, 0.35)', 40, 1);
-    px(ctx, shadowX, SWIM.FLOOR + 2, 'rgba(10, 30, 60, 0.35)', 48, 2);
+    if (!tread) {
+      const shadowX = Math.round(s.x - camX - 22);
+      px(ctx, shadowX + 4, SWIM.FLOOR + 1, 'rgba(10, 30, 60, 0.35)', 40, 1);
+      px(ctx, shadowX, SWIM.FLOOR + 2, 'rgba(10, 30, 60, 0.35)', 48, 2);
+    }
 
-    // Wall target flashes when it is time to push off
+    // The T on the floor and the wall target flash when it is time to flip
     if (s.wallFlash && blink) {
+      const tx = SWIM.FAR - 2 * PX_PER_M - camX;
+      px(ctx, tx - 2, SWIM.FLOOR + 1, ACCENT, 4, 4);
       px(ctx, SWIM.FAR - camX, SWIM.SURF + 16, ACCENT, 6, 2);
       px(ctx, SWIM.FAR - camX, SWIM.SURF + 18, ACCENT, 2, SWIM.FLOOR - SWIM.SURF - 22);
     }
 
-    drawSwimmer();
-    ctx.save();
-    ctx.translate(Math.round(s.x - camX), Math.round(baseY()));
-    if (s.rot) ctx.rotate(quant(s.rot, 16));
-    ctx.scale(s.sx, s.sy);
-    ctx.drawImage(buf.canvas, -OX, -OY);
-    ctx.restore();
+    if (tread) drawTreader(ctx, camX);
+    else {
+      drawSwimmer();
+      ctx.save();
+      ctx.translate(Math.round(s.x - camX), Math.round(baseY()));
+      if (s.rot) ctx.rotate(quant(s.rot, 16));
+      ctx.scale(s.sx, s.sy);
+      ctx.drawImage(buf.canvas, -OX, -OY);
+      ctx.restore();
+    }
 
     drawParticles(ctx, parts, camX, 0);
 
     // Breath window: bow-wave pocket in front of the mouth
-    if (s.marker === 'mouth') {
-      const [mx] = headWorld();
-      px(ctx, Math.round(mx - camX) + 2, SWIM.SURF - 1, '#ffffff', 4, 1);
-      px(ctx, Math.round(mx - camX) + 6, SWIM.SURF, '#ffffff', 1, 1);
-    }
-    if (s.marker) {
-      let p;
-      if (s.marker === 'hand') {
-        const a = armPts(quant(s.arms.near, 24));
-        p = toWorld(a.hx, a.hy - 3);
-      } else if (s.marker === 'mouth') {
-        const [mx, my] = headWorld();
-        p = [mx + 1, my - 7];
-      } else {
-        const l = legPts(legPose().near);
-        p = toWorld(l.fx, l.fy);
-        p[0] += 3;
-      }
-      drawSparkle(ctx, p[0] - camX, p[1], t);
+    if (s.marker === 'mouth' && !tread) {
+      const [mx, my] = headWorld();
+      const sx = Math.round(mx - camX);
+      px(ctx, sx + 2 * s.sx, SWIM.SURF - 1, '#ffffff', 4, 1);
+      drawSparkle(ctx, sx + s.sx, my - 7, t);
     }
 
-    drawAirHud(ctx, air, t);
+    if (hud) drawAirHud(ctx, air, t);
   }
 
   return {
-    holdMs: 1300,
-
-    mount(el, character, ctxInfo) {
-      info = ctxInfo;
-      syncMeter = meterSync(info);
-      colors = recruitColors(character);
-      const pal = { ...SWIM_PAL, s: colors.skin, S: colors.skinShade, h: colors.hair, H: colors.hairShade };
-      sprites = {
-        torso: spriteFromRows(SWIM_TORSO, pal),
-        heads: Object.fromEntries(Object.entries(SWIM_HEADS).map(([k, rows]) => [k, spriteFromRows(rows, pal)]))
-      };
-      stage = createPixelStage(el, W, H);
-      el.classList.add('mg-stage--pool');
-      buf = createBuffer(BW, BH);
-      backdrop = buildSwimBackdrop();
-      world = buildSwimWorld();
-      cam = clamp(s.x - 66, 0, SWIM.WORLD_W - W);
-      syncMeter(air);
-      render();
+    s,
+    update,
+    render,
+    /** Arm that is forward and due to pull next: 'near' (right, L) or 'far' (left, J). */
+    forwardArm() {
+      const n = s.armAnim ? s.armAnim.toN : s.arms.near;
+      return norm(n) < Math.PI ? 'near' : 'far';
     },
-
-    onPrep(step) {
-      kind = swimKind(step);
-      s.marker = null;
-      s.wallFlash = false;
-      if (kind === 'stroke') {
-        s.head = 'down';
-        s.headLift = 0;
-        holdPose(COCKED, REACH, 350);
-      } else if (kind === 'breathe') {
-        s.head = 'turn1';
-        s.headLift = 0;
-        holdPose(Math.PI - 0.2, REACH, 800);
-      } else {
-        s.mode = 'approach';
-        s.modeT = 0;
-        s.x0 = Math.min(s.x, FLIP_X);
-        s.vx = 0;
-        s.flipArms = false;
-        s.head = 'down';
-        s.headLift = 0;
-        holdPose(-0.05, -0.05, 400);
+    /** Fraction of the current half-stroke still to go (0 = arms set). */
+    strokeLeft() {
+      return s.armAnim ? 1 - s.armAnim.t / s.armAnim.dur : 0;
+    },
+    halfStroke(dur) {
+      if (s.armAnim) {
+        s.arms.near = s.armAnim.toN;
+        s.arms.far = s.armAnim.toF;
+        s.armAnim = null;
+      }
+      animateArms(s.arms.near + Math.PI, s.arms.far + Math.PI, dur);
+    },
+    propel(dv) {
+      s.v = Math.max(0, s.v + dv);
+    },
+    breathe() {
+      s.head = 'gasp';
+      s.headLift = 3;
+      s.gaspT = 480;
+      s.sputterT = 0;
+      const [hx, hy] = headWorld();
+      for (let i = 0; i < 3; i++) {
+        parts.add({ kind: 'puff', x: hx + (2 + i * 2) * s.sx, y: hy - 6 - i, vy: -0.01, vx: 0.01 * s.sx, life: 520 });
       }
     },
-
-    onExecute() {
-      if (kind === 'stroke') {
-        s.marker = 'hand';
-        holdPose(COCKED + 0.15, REACH, 150);
-      } else if (kind === 'breathe') {
-        s.marker = 'mouth';
-        s.head = 'turn2';
-        s.headLift = 1;
-      } else {
-        s.mode = 'set';
-        s.modeT = 0;
-        s.x = SET_X;
-        s.rot = 0;
-        s.sx = -1;
-        s.sy = -1;
-        s.depth = 12;
-        s.tuck = 1;
-        s.marker = 'feet';
-        s.wallFlash = true;
-      }
+    choke() {
+      sputter(12);
     },
-
-    onHit() {
-      s.marker = null;
-      s.wallFlash = false;
-      if (kind === 'stroke') {
-        stroke(520);
-        s.vx += 0.09;
-      } else if (kind === 'breathe') {
-        s.head = 'gasp';
-        s.headLift = 3;
-        s.gaspT = 420;
-        air = 1;
-        const [hx, hy] = headWorld();
-        for (let i = 0; i < 3; i++) {
-          parts.add({ kind: 'puff', x: hx + 2 + i * 2, y: hy - 6 - i, vy: -0.01, vx: 0.01, life: 520 });
-        }
-        stroke(580);
-        s.vx += 0.07;
-      } else {
-        s.mode = 'push';
-        s.modeT = 0;
-        s.vx = -0.24;
-        holdPose(-0.05, -0.05, 220);
-        for (let i = 0; i < 10; i++) bubble(parts, SWIM.FAR - 2, baseY() - 6 + Math.random() * 10, { size: 2 });
-      }
+    splashArm() {
+      const [hx] = headWorld();
+      splash(parts, hx + 6 * s.sx, SWIM.SURF, 8, 1.3);
     },
-
-    onMiss() {
-      s.marker = null;
-      s.wallFlash = false;
-      if (kind === 'turn') {
-        s.mode = 'slip';
-        s.modeT = 0;
-        s.vx = -0.035;
-        sputter(14);
-        s.sink = 0;
-        air = Math.max(0.05, air - 0.15);
-        return;
-      }
-      s.vx = 0;
-      sputter(kind === 'breathe' ? 16 : 10);
-      air = Math.max(0.05, air - (kind === 'breathe' ? 0.2 : 0.1));
+    stall(ms) {
+      sputter(16);
+      s.v = 0;
+      s.stallT = ms;
     },
-
-    onTick(dt) {
-      if (!stage) return;
-      dt = Math.min(dt, 50);
-      t += dt;
-      updateSwimmer(dt);
-      updateParticles(parts, dt, surfaceAt);
-      render();
+    flip,
+    bump() {
+      sputter(14);
+      Object.assign(s, { mode: 'bump', modeT: 0, v: 0, wallFlash: false, marker: null });
     },
-
-    dispose() {
+    startTread() {
+      Object.assign(s, { mode: 'tread', modeT: 0, x: SWIM.START + 24, v: 0, sx: 1, sy: 1, rot: 0, depth: 0, sink: 0, marker: null, wallFlash: false });
       parts.clear();
-      stage?.canvas.remove();
-      stage = null;
+    },
+    kick(side) {
+      s.tread.kickT = 260;
+      s.tread.side = side;
+      if (Math.random() < 0.5) splash(parts, s.x + (side ? 4 : -4), SWIM.SURF, 2, 0.4);
+    },
+    treadGasp() {
+      s.tread.gasp = 500;
+      for (let i = 0; i < 6; i++) bubble(parts, s.x + (Math.random() - 0.5) * 6, SWIM.SURF + 3 + Math.random() * 3);
+      splash(parts, s.x, SWIM.SURF, 4, 0.8);
     }
   };
 }
@@ -764,17 +752,19 @@ export function createSwimScene() {
 const GEAR = { WORLD_H: 108, SURF: 28, FLOOR: 98, LWALL: 12, RWALL: 150, CAM_Y: 24, JET_X: 128, LADDER_X: 136 };
 const RB_W = 44;
 const RB_H = 52;
+/** Recruit buffer top (world y): where you go under, feet on the floor, head out of the water */
+export const GEAR_DEPTH = { START: 30, BOTTOM: 48, SURFACED: GEAR.SURF - 12 };
 
 const CAMO = { c: '#556b2f', C: '#3d4f22', n: '#7a6e48', N: '#2a2f1c' };
 const GEAR_PAL = {
   ...CAMO,
   g: '#6b7a3a', G: '#4d5a28', d: '#3a3020',
-  f: '#8a7a4a', F: '#6a5a35', p: '#7a6a40',
+  f: '#8a7a4a', F: '#6a5a35', p: '#7a6a40', P: '#5a4e2e',
   b: '#b8a070', B: '#8a7650', y: '#d8c060',
-  k: '#2e3d1c', K: '#1e2a12',
-  t: '#8a7050', T: '#3e3024',
+  t: '#8a7050', T: '#3e3024', r: '#1c1c26',
   e: '#14141f', m: '#5a2028'
 };
+const RIFLE = '#1c1c26';
 const GEAR_HEADS = {
   hold: ['..hhhh..', '.hhhhhh.', '.hssssh.', '.sesses.', 'ssssssss', '.sssmss.', '.SssssS.', '..SSSS..'],
   strain: ['..hhhh..', '.hhhhhh.', '.hssssh.', '.SSssSS.', '.ssssss.', '.ssmmss.', '.SsmmsS.', '..SSSS..'],
@@ -794,45 +784,38 @@ const GEAR_SPRITES = {
     'fFfppffffppfFf', 'fFffffffffffFf', 'fFFFFFFFFFFFFf', 'ffpppffffpppff', '.FFFFFFFFFFFF.'
   ],
   belt: ['bbbbbyybbbbb', 'BBBBByyBBBBB'],
-  shorts: ['kkkkkkkkkkkk', 'kkkkkKKkkkkk', 'kkkkk..kkkkk', 'kkkk....kkkk'],
-  boot: ['.ttt.', '.ttt.', '.ttt.', '.tttt', 'ttttt', 'TTTTT'],
-  trousers: [
-    'cCcnccCccncc', 'ccccCcccnccC', 'cnCcc..cCccc', 'cccnc..ccnCc', 'cCccc..cCccc',
-    'ccnCc..ccncc', 'cCcc....cncc', 'ccnc....cccC', 'cccC....Cncc', 'cncc....ccCc',
-    'cccc....cccc', 'CCCC....CCCC'
-  ]
+  packBack: [
+    '..pPPPPPPPPPPp..', '.pppppppppppppp.', 'pPppppppppppppPp', 'pPppppppppppppPp', 'pPppppppppppppPp',
+    'pPppppppppppppPp', 'pPppppppppppppPp', 'pPppppppppppppPp', 'pPppppppppppppPp', 'pPppppppppppppPp',
+    'pPppppppppppppPp', 'pPppppppppppppPp', '.PPPPPPPPPPPPPP.'
+  ],
+  pack: [
+    '.PPPPPPPPPP.', 'PppppppppppP', 'PpdppppppdpP', 'PpdppppppdpP', 'PppppppppppP', 'PpPPPPPPPPpP',
+    'PpPppppppPpP', 'PpPppppppPpP', 'PpPPPPPPPPpP', 'PppppppppppP', '.PPPPPPPPPP.'
+  ],
+  rifle: ['rrrrrrrrrrrrrrrrrr', '.rrrr.rr...rr.....', '.......rr.........']
 };
 const CAMO_TILE = ['cCcncc', 'ccnccC', 'nccCcc', 'cCccnc', 'ccncCc', 'Cccccn'];
 
-/** Gear piece → local sprite position on the recruit buffer and debris behavior. */
+/** Gear piece → local sprite position on the recruit buffer and how it sinks once dropped. */
 const GEAR_PIECES = {
-  helmet: { sprite: 'helmet', x: 17, y: 2, vmax: 0.05, vx: -0.03 },
+  helmet: { sprite: 'helmet', x: 17, y: -10, vmax: 0.05, vx: -0.03 },
   flak: { sprite: 'flak', x: 15, y: 13, vmax: 0.045, vx: 0.03 },
-  belt: { sprite: 'belt', x: 16, y: 22, vmax: 0.03, vx: -0.035 },
-  trousers: { sprite: 'trousers', x: 16, y: 24, vmax: 0.02, vx: 0.04 }
+  pack: { sprite: 'pack', x: 16, y: 10, vmax: 0.05, vx: -0.025 }
 };
-/** Where the execute sparkle sits for each piece (local coords). */
-const GEAR_ANCHORS = {
-  helmet: [27, 1],
-  flak: [31, 15],
-  belt: [30, 22],
-  boots: [33, 40],
-  trousers: [31, 31]
+/** Two-hand poses (local coords); null = that hand stays where it is. */
+const HAND_POSES = {
+  chin: [[20, 11], [23, 11]],
+  helmetOff: [[17, -9], [26, -9]],
+  strapL: [[19, 17], null],
+  strapR: [null, [24, 17]],
+  velcro: [[20, 18], [23, 18]],
+  flakOff: [[4, 16], [39, 16]],
+  rifle: [[8, 30], null]
 };
-/** Two-hand reach targets (local coords) for each piece. */
-const REACH_TARGETS = {
-  helmet: [[19, 9], [24, 9]],
-  flak: [[15, 18], [28, 18]],
-  belt: [[20, 23], [23, 23]],
-  boots: [[12, 36], [31, 36]],
-  trousers: [[16, 26], [27, 26]],
-  surface: [[17, -5], [26, -5]]
-};
-
-function gearKind(step) {
-  const label = String(step.label).toUpperCase();
-  return ['helmet', 'flak', 'belt', 'boots', 'trousers', 'surface'].find(k => label.includes(k.toUpperCase())) ?? 'surface';
-}
+/** Practice sparkle positions (local coords). */
+const GEAR_ANCHORS = { helmet: [22, 11], strapL: [19, 17], strapR: [25, 17], flak: [22, 19], rifle: [12, 31] };
+const SHOULDERS = [[16, 13], [27, 13]];
 
 function buildGearWorld() {
   const { WORLD_H, SURF, FLOOR, LWALL, RWALL, LADDER_X } = GEAR;
@@ -889,56 +872,69 @@ function buildGearWorld() {
   return canvas;
 }
 
-/** @returns {import('../lib/minigameKit.js').MinigameScene} */
-export function createGearShedScene() {
-  let stage = null;
-  let world = null;
-  let rb = null;
-  let lay = null;
-  let scratch = null;
-  let sprites = null;
-  let colors = null;
-  let camoPattern = null;
-  let info = null;
-  let syncMeter = () => {};
-  let drain = 0;
+function armIK(sx, sy, tx, ty, outward) {
+  const L1 = 8;
+  const L2 = 7;
+  let dx = tx - sx;
+  let dy = ty - sy;
+  const dist = Math.hypot(dx, dy) || 1;
+  const d = clamp(dist, 2, L1 + L2 - 0.01);
+  dx /= dist; dy /= dist;
+  const a = (L1 * L1 - L2 * L2 + d * d) / (2 * d);
+  const h = Math.sqrt(Math.max(0, L1 * L1 - a * a));
+  let nx = -dy;
+  let ny = dx;
+  if (Math.sign(nx || 1) !== outward) { nx = -nx; ny = -ny; }
+  return {
+    ex: sx + dx * a + nx * h, ey: sy + dy * a + ny * h,
+    hx: sx + dx * d, hy: sy + dy * d
+  };
+}
+
+/**
+ * Recruit at the deep end in helmet, pack (over the flak), flak and slung rifle. The game moves
+ * the hands to a pose (reach / push / releaseStrap / gripRifle), drops gear, kicks the recruit up
+ * and sets s.working / s.hl / s.air; the rig handles sinking, debris, bubbles and the camera.
+ */
+export function createGearShedRig(character) {
+  const colors = recruitColors(character);
+  const pal = { ...GEAR_PAL, s: colors.skin, S: colors.skinShade, h: colors.hair, H: colors.hairShade };
+  const sprites = Object.fromEntries(Object.entries(GEAR_SPRITES).map(([k, rows]) => [k, spriteFromRows(rows, pal)]));
+  sprites.heads = Object.fromEntries(Object.entries(GEAR_HEADS).map(([k, rows]) => [k, spriteFromRows(rows, pal)]));
+  const rb = createBuffer(RB_W, RB_H);
+  const lay = createBuffer(RB_W, RB_H);
+  const camoPattern = rb.ctx.createPattern(spriteFromRows(CAMO_TILE, CAMO), 'repeat');
+  const world = buildGearWorld();
   const parts = createParticles();
   const debris = [];
-  const worn = { helmet: true, flak: true, belt: true, boots: true, trousers: true };
+  const worn = { helmet: true, buckled: true, pack: true, strapL: true, strapR: true, flak: true, flakShut: true };
   let t = 0;
-  let air = 1;
   let camY = GEAR.CAM_Y;
   let jetT = 0;
   let noseT = 900;
 
   const s = {
-    rx: 60, ry: 40, gear: null, hl: null,
-    reach: 0, reachTarget: 0, reachRate: 0.002,
-    wobbleT: 0, head: 'hold', headT: 0, kp: 0,
-    mode: 'hold', modeT: 0, ry0: 40, broke: false
+    rx: 60, ry: GEAR_DEPTH.START, ryTarget: null, ry0: 0,
+    to: null, at: null, from: null, moveK: 1, moveMs: 1, onArrive: null, pushing: null,
+    hands: null, working: false, rifle: 'slung', hl: null, air: 1,
+    head: 'hold', headT: 0, wobbleT: 0, stallT: 0, kp: 0, kickT: 0,
+    mode: 'down', modeT: 0, broke: false
   };
 
   const surfaceAt = x => GEAR.SURF + Math.round(Math.sin(x * 0.18 + t * 0.004));
 
   function origin() {
     const wob = s.wobbleT > 0 ? Math.round(Math.sin(t * 0.06) * 2) : 0;
-    const bob = s.mode === 'hold' ? Math.round(Math.sin(t * 0.003)) : 0;
+    const bob = s.broke ? Math.round(Math.sin(t * 0.004)) : 0;
     return [Math.round(s.rx - RB_W / 2) + wob, Math.round(s.ry) + bob];
   }
 
-  function bootsT() {
-    return s.gear === 'boots' ? easeInOut(s.reach) : 0;
-  }
-
   function legPts() {
-    const tuck = bootsT();
-    const amp = s.mode === 'hold' ? 1 : 1.8;
+    const amp = s.kickT > 0 || s.mode === 'bolt' ? 2.4 : 1;
     return [-1, 1].map(side => {
       const ph = s.kp + (side < 0 ? 0 : Math.PI);
-      const thighKick = Math.PI / 2 - side * 0.1 + side * 0.09 * Math.sin(ph) * amp;
-      const shinKick = thighKick - side * 0.05 + side * 0.12 * Math.sin(ph - 1) * amp;
-      const thigh = lerp(thighKick, Math.PI / 2 - side * 0.9, tuck);
-      const shin = lerp(shinKick, Math.PI / 2 - side * 0.15, tuck);
+      const thigh = Math.PI / 2 - side * 0.1 + side * 0.09 * Math.sin(ph) * amp;
+      const shin = thigh - side * 0.05 + side * 0.12 * Math.sin(ph - 1) * amp;
       const hx = side < 0 ? 19 : 24;
       const hy = 26;
       const kx = hx + 8 * Math.cos(thigh);
@@ -947,106 +943,139 @@ export function createGearShedScene() {
     });
   }
 
-  function idleHands() {
+  function idleHand(i) {
+    if (i === 0 && s.rifle === 'held') return HAND_POSES.rifle[0];
+    if (s.mode === 'bolt' && !s.broke) {
+      const k = (t % 320) / 320;
+      return i === 0 ? [lerp(17, 5, k), lerp(-5, 28, k)] : [lerp(26, 38, k), lerp(-5, 28, k)];
+    }
     const flail = s.wobbleT > 0 ? 2.5 : 1;
     const ph = t * 0.006 * (s.wobbleT > 0 ? 3 : 1);
-    if (s.mode === 'rise' && !s.broke) {
-      const k = (t % 320) / 320;
-      return [[lerp(17, 5, k), lerp(-5, 28, k)], [lerp(26, 38, k), lerp(-5, 28, k)]];
+    return i === 0
+      ? [8 + 2 * flail * Math.sin(ph), 24 + 1.5 * flail * Math.cos(ph)]
+      : [35 - 2 * flail * Math.sin(ph), 24 + 1.5 * flail * Math.cos(ph)];
+  }
+
+  function handTarget(i) {
+    const pose = s.to ? HAND_POSES[s.to][i] : null;
+    if (pose) return pose;
+    if (s.to && s.from) return s.from[i];
+    return idleHand(i);
+  }
+
+  function updateHands(dt) {
+    if (s.moveK < 1) {
+      s.moveK = Math.min(1, s.moveK + dt / s.moveMs);
+      if (s.moveK >= 1) {
+        s.at = s.to;
+        const cb = s.onArrive;
+        s.onArrive = null;
+        cb?.();
+      }
     }
-    return [
-      [8 + 2 * flail * Math.sin(ph), 24 + 1.5 * flail * Math.cos(ph)],
-      [35 - 2 * flail * Math.sin(ph), 24 + 1.5 * flail * Math.cos(ph)]
-    ];
+    const k = easeInOut(s.moveK);
+    s.hands = [0, 1].map(i => {
+      const tgt = handTarget(i);
+      const p = s.from && s.moveK < 1 ? [lerp(s.from[i][0], tgt[0], k), lerp(s.from[i][1], tgt[1], k)] : [...tgt];
+      if (s.working && s.at && HAND_POSES[s.at][i]) {
+        p[0] += Math.round(Math.sin(t * 0.05 + i * 2));
+        p[1] += Math.round(Math.cos(t * 0.04 + i));
+      }
+      return p;
+    });
   }
 
-  function handTargets() {
-    const idle = idleHands();
-    if (!s.gear || s.reach <= 0) return idle;
-    const k = easeInOut(s.reach);
-    const tgt = REACH_TARGETS[s.gear];
-    return idle.map((p, i) => [lerp(p[0], tgt[i][0], k), lerp(p[1], tgt[i][1], k)]);
+  function moveHands(to, ms, onArrive = null) {
+    s.from = (s.hands ?? [idleHand(0), idleHand(1)]).map(p => [...p]);
+    s.to = to;
+    s.at = null;
+    s.moveK = 0;
+    s.moveMs = Math.max(1, ms);
+    s.onArrive = onArrive;
   }
 
-  function armIK(sx, sy, tx, ty, outward) {
-    const L1 = 8;
-    const L2 = 7;
-    let dx = tx - sx;
-    let dy = ty - sy;
-    const dist = Math.hypot(dx, dy) || 1;
-    const d = clamp(dist, 2, L1 + L2 - 0.01);
-    dx /= dist; dy /= dist;
-    const a = (L1 * L1 - L2 * L2 + d * d) / (2 * d);
-    const h = Math.sqrt(Math.max(0, L1 * L1 - a * a));
-    let nx = -dy;
-    let ny = dx;
-    if (Math.sign(nx || 1) !== outward) { nx = -nx; ny = -ny; }
-    return {
-      ex: sx + dx * a + nx * h, ey: sy + dy * a + ny * h,
-      hx: sx + dx * d, hy: sy + dy * d
-    };
+  function spawn(sprite, x, y, vx, vmax) {
+    debris.push({ sprite, x, y, vx, vy: 0.005, vmax, rot: 0, vr: (Math.random() - 0.5) * 0.004 });
+    for (let i = 0; i < 6; i++) bubble(parts, x + Math.random() * sprite.width, y + Math.random() * sprite.height);
   }
 
-  function layer(name, draw, camo = false) {
-    const hl = s.hl === name && t % 450 < 300;
-    if (!hl && !camo) { draw(rb.ctx); return; }
-    lay.ctx.clearRect(0, 0, RB_W, RB_H);
-    draw(lay.ctx);
-    if (camo) {
-      lay.ctx.globalCompositeOperation = 'source-atop';
-      lay.ctx.fillStyle = camoPattern;
-      lay.ctx.fillRect(0, 0, RB_W, RB_H);
-      lay.ctx.globalCompositeOperation = 'source-over';
+  function drop(name) {
+    const [ox, oy] = origin();
+    if (name === 'rifle') {
+      s.rifle = 'lost';
+      const [hx, hy] = s.hands[0];
+      spawn(sprites.rifle, ox + hx - 9, oy + hy + 6, -0.01, 0.04);
+      return;
     }
-    if (hl) drawOutline(rb.ctx, lay.canvas, 0, 0, ACCENT, scratch);
-    rb.ctx.drawImage(lay.canvas, 0, 0);
+    worn[name] = false;
+    const piece = GEAR_PIECES[name];
+    spawn(sprites[piece.sprite], ox + piece.x, oy + piece.y, piece.vx, piece.vmax);
   }
 
   function drawRecruit() {
     const r = rb.ctx;
     r.clearRect(0, 0, RB_W, RB_H);
-    const cr = Math.round(4 * bootsT());
     const legs = legPts();
+    const pushK = easeInOut(s.moveK);
 
-    layer('legs', g => {
-      for (const l of legs) {
-        drawLine(g, l.hx, l.hy, l.kx, l.ky, colors.skin, 3);
-        drawLine(g, l.kx, l.ky, l.fx, l.fy, colors.skinShade, 3);
-        px(g, l.fx - 1 + l.side, l.fy, colors.skin, 3, 2);
+    if (s.rifle === 'slung') drawLine(r, 31, 7, 13, 33, RIFLE, 2);
+    if (worn.pack) r.drawImage(sprites.packBack, 14, 9);
+
+    lay.ctx.clearRect(0, 0, RB_W, RB_H);
+    for (const l of legs) {
+      drawLine(lay.ctx, l.hx, l.hy, l.kx, l.ky, '#556b2f', 4);
+      drawLine(lay.ctx, l.kx, l.ky, lerp(l.kx, l.fx, 0.78), lerp(l.ky, l.fy, 0.78), '#556b2f', 4);
+    }
+    px(lay.ctx, 16, 23, '#556b2f', 12, 4);
+    lay.ctx.globalCompositeOperation = 'source-atop';
+    lay.ctx.fillStyle = camoPattern;
+    lay.ctx.fillRect(0, 0, RB_W, RB_H);
+    lay.ctx.globalCompositeOperation = 'source-over';
+    r.drawImage(lay.canvas, 0, 0);
+    for (const l of legs) {
+      drawLine(r, lerp(l.kx, l.fx, 0.68), lerp(l.ky, l.fy, 0.68), l.fx, l.fy, GEAR_PAL.t, 4);
+      px(r, l.fx - 2 + l.side, l.fy, GEAR_PAL.t, 4, 2);
+      px(r, l.fx - 2 + l.side, l.fy + 2, GEAR_PAL.T, 4, 1);
+    }
+
+    r.drawImage(sprites.blouse, 16, 12);
+    r.drawImage(sprites.belt, 16, 22);
+    if (worn.flak) {
+      const spread = worn.flakShut ? 0 : 1 + (s.pushing === 'flak' ? Math.round(pushK * 7) : 0);
+      if (!spread) r.drawImage(sprites.flak, 15, 13);
+      else {
+        r.drawImage(sprites.flak, 0, 0, 7, 10, 15 - spread, 13, 7, 10);
+        r.drawImage(sprites.flak, 7, 0, 7, 10, 22 + spread, 13, 7, 10);
       }
-    });
-    layer('shorts', g => g.drawImage(sprites.shorts, 16, 23));
-    if (worn.trousers) {
-      layer('trousers', g => {
-        for (const l of legs) {
-          drawLine(g, l.hx, l.hy, l.kx, l.ky, '#556b2f', 4);
-          drawLine(g, l.kx, l.ky, lerp(l.kx, l.fx, 0.78), lerp(l.ky, l.fy, 0.78), '#556b2f', 4);
-        }
-        px(g, 16, 23, '#556b2f', 12, 4);
-      }, true);
     }
-    if (worn.boots) {
-      layer('boots', g => {
-        for (const l of legs) {
-          drawLine(g, lerp(l.kx, l.fx, 0.68), lerp(l.ky, l.fy, 0.68), l.fx, l.fy, GEAR_PAL.t, 4);
-          px(g, l.fx - 2 + l.side, l.fy, GEAR_PAL.t, 4, 2);
-          px(g, l.fx - 2 + l.side, l.fy + 2, GEAR_PAL.T, 4, 1);
-        }
-      });
+    if (worn.pack) {
+      for (const [strap, x] of [['strapL', 18], ['strapR', 24]]) {
+        if (!worn[strap]) continue;
+        px(r, x, 12, GEAR_PAL.d, 2, 11);
+        px(r, x, 17, GEAR_PAL.y, 2, 1);
+      }
     }
-    layer('blouse', g => g.drawImage(sprites.blouse, 16, 12 + cr));
-    if (worn.belt) layer('belt', g => g.drawImage(sprites.belt, 16, 22));
-    if (worn.flak) layer('flak', g => g.drawImage(sprites.flak, 15, 13 + cr));
-    layer('head', g => g.drawImage(sprites.heads[s.head], 18, 4 + cr));
-    if (worn.helmet) layer('helmet', g => g.drawImage(sprites.helmet, 17, 2 + cr));
+    const head = s.broke ? 'gasp' : s.headT > 0 || s.air < 0.25 ? 'strain' : 'hold';
+    r.drawImage(sprites.heads[head], 18, 4);
+    if (worn.helmet) {
+      const dy = s.pushing === 'helmet' ? -Math.round(pushK * 11) : 0;
+      if (worn.buckled) r.drawImage(sprites.helmet, 17, 2 + dy);
+      else r.drawImage(sprites.helmet, 0, 0, 10, 4, 17, 2 + dy, 10, 4);
+    }
 
-    const hands = handTargets();
-    [[16, -1], [27, 1]].forEach(([sx, outward], i) => {
-      const a = armIK(sx, 13 + cr, hands[i][0], hands[i][1], outward);
-      drawLine(r, sx, 13 + cr, a.ex, a.ey, '#556b2f', 2);
+    const hands = s.hands ?? [idleHand(0), idleHand(1)];
+    SHOULDERS.forEach(([sx, sy], i) => {
+      const a = armIK(sx, sy, hands[i][0], hands[i][1], i === 0 ? -1 : 1);
+      drawLine(r, sx, sy, a.ex, a.ey, '#556b2f', 2);
       drawLine(r, a.ex, a.ey, a.hx, a.hy, '#4d5a28', 2);
       px(r, a.hx - 1, a.hy - 1, colors.skin, 2, 2);
     });
+    if (s.rifle === 'held') {
+      const [hx, hy] = hands[0];
+      drawLine(r, hx - 1, hy - 6, hx - 3, hy + 13, RIFLE, 2);
+      px(r, hx, hy + 2, RIFLE, 2, 3);
+      px(r, hx - 1, hy - 1, colors.skin, 2, 2);
+    }
 
     // Water tint below the local waterline
     const [, oy] = origin();
@@ -1057,247 +1086,194 @@ export function createGearShedScene() {
     r.globalCompositeOperation = 'source-over';
   }
 
-  function dropGear(name) {
-    worn[name] = false;
-    const [ox, oy] = origin();
-    const spawn = (sprite, x, y, vx, vmax) => {
-      debris.push({ sprite, x, y, vx, vy: 0.005, vmax, rot: 0, vr: (Math.random() - 0.5) * 0.004 });
-      for (let i = 0; i < 6; i++) bubble(parts, x + Math.random() * sprite.width, y + Math.random() * sprite.height);
-    };
-    if (name === 'boots') {
-      for (const l of legPts()) {
-        spawn(sprites.boot, ox + l.fx - 2, oy + l.fy - 4, l.side * 0.035, 0.06);
-      }
-      return;
-    }
-    const piece = GEAR_PIECES[name];
-    const sprite = sprites[piece.sprite];
-    spawn(sprite, ox + piece.x, oy + piece.y, piece.vx, piece.vmax);
-  }
+  return {
+    s,
+    worn,
 
-  function struggle(airLoss) {
-    s.wobbleT = 700;
-    s.head = 'strain';
-    s.headT = 700;
-    const [ox, oy] = origin();
-    for (let i = 0; i < 10; i++) bubble(parts, ox + 20 + (Math.random() - 0.5) * 8, oy + 10 + Math.random() * 4, { size: Math.random() < 0.4 ? 2 : 1 });
-    air = Math.max(0.03, air - airLoss);
-  }
+    /** Hands still on their way to a pose, or recovering from a fumble */
+    busy: () => s.stallT > 0 || (s.to !== null && s.moveK < 1),
 
-  function update(dt) {
-    s.kp += dt * (s.mode === 'hold' ? 0.008 : 0.02);
-    if (s.reach < s.reachTarget) s.reach = Math.min(s.reachTarget, s.reach + s.reachRate * dt);
-    else if (s.reach > s.reachTarget) s.reach = Math.max(s.reachTarget, s.reach - dt / 300);
-    if (s.wobbleT > 0) s.wobbleT -= dt;
-    if (s.headT > 0) {
+    reach(pose, ms) { moveHands(pose, ms); },
+
+    /** Push the helmet up off the head or shrug the flak off, then drop it */
+    push(name, ms) {
+      s.pushing = name;
+      moveHands(name === 'helmet' ? 'helmetOff' : 'flakOff', ms, () => {
+        s.pushing = null;
+        drop(name);
+        moveHands(null, 300);
+      });
+    },
+
+    releaseStrap(strap, ms, onPop) {
+      moveHands(strap, ms, () => {
+        worn[strap] = false;
+        const [ox, oy] = origin();
+        for (let i = 0; i < 4; i++) bubble(parts, ox + (strap === 'strapL' ? 19 : 25), oy + 17);
+        if (!worn.strapL && !worn.strapR) drop('pack');
+        moveHands(null, 250);
+        onPop?.();
+      });
+    },
+
+    gripRifle(ms) {
+      moveHands('rifle', ms, () => {
+        s.rifle = 'held';
+        moveHands(null, 1);
+      });
+    },
+
+    drop,
+
+    /** Thrashing: wobble, a burst of bubbles, and the hands are useless for a moment */
+    struggle() {
+      s.wobbleT = 600;
+      s.headT = 600;
+      s.stallT = 350;
+      const [ox, oy] = origin();
+      for (let i = 0; i < 10; i++) bubble(parts, ox + 20 + (Math.random() - 0.5) * 8, oy + 10 + Math.random() * 4, { size: Math.random() < 0.4 ? 2 : 1 });
+    },
+
+    kickUp(dist) {
+      s.ryTarget = Math.max(GEAR_DEPTH.SURFACED, (s.ryTarget ?? s.ry) - dist);
+      s.kickT = 380;
+      const [ox, oy] = origin();
+      for (let i = 0; i < 3; i++) bubble(parts, ox + 16 + Math.random() * 12, oy + 44 + Math.random() * 4);
+    },
+
+    /** Out of air: panic straight for the surface, gear and all */
+    bolt() {
+      s.mode = 'bolt';
+      s.modeT = 0;
+      s.ry0 = s.ry;
+      s.to = null;
+      s.moveK = 1;
+      s.working = false;
+    },
+
+    update(dt, sinkPxPerSec = 0) {
+      t += dt;
+      s.kp += dt * (s.kickT > 0 || s.mode === 'bolt' ? 0.025 : 0.008);
+      s.kickT -= dt;
+      s.stallT -= dt;
+      s.wobbleT -= dt;
       s.headT -= dt;
-      if (s.headT <= 0 && s.head === 'strain') s.head = 'hold';
-    }
+      updateHands(dt);
 
-    if (s.mode === 'rise' || s.mode === 'riseFail') {
-      s.modeT += dt;
-      const k = easeOut(clamp(s.modeT / 1000, 0, 1));
-      const target = s.mode === 'rise' ? GEAR.SURF - 12 : s.ry0 - 14;
-      s.ry = lerp(s.ry0, target, k);
-      if (s.mode === 'rise') camY = lerp(GEAR.CAM_Y, 2, k);
-      if (s.mode === 'rise' && !s.broke && s.ry + 4 <= GEAR.SURF) {
+      if (s.broke) {
+        s.ry = GEAR_DEPTH.SURFACED;
+        if (Math.random() < dt * 0.01) splash(parts, s.rx + (Math.random() - 0.5) * 20, GEAR.SURF, 1, 0.5);
+      } else if (s.mode === 'bolt') {
+        s.modeT += dt;
+        s.ry = lerp(s.ry0, GEAR_DEPTH.SURFACED, easeOut(clamp(s.modeT / 1100, 0, 1)));
+      } else if (s.ryTarget !== null) {
+        s.ry += (s.ryTarget - s.ry) * Math.min(1, dt / 120);
+        if (Math.abs(s.ryTarget - s.ry) < 0.3) { s.ry = s.ryTarget; s.ryTarget = null; }
+      } else {
+        s.ry = Math.min(GEAR_DEPTH.BOTTOM, s.ry + sinkPxPerSec * dt / 1000);
+      }
+      if (!s.broke && s.ry <= GEAR_DEPTH.SURFACED + 0.5) {
         s.broke = true;
-        s.head = 'gasp';
-        air = 1;
+        s.ry = GEAR_DEPTH.SURFACED;
         splash(parts, s.rx - 6, GEAR.SURF, 8, 1.4);
         splash(parts, s.rx + 6, GEAR.SURF, 8, 1.4);
         splash(parts, s.rx, GEAR.SURF, 6, 1.8);
       }
-      if (s.mode === 'rise' && s.broke && Math.random() < dt * 0.01) splash(parts, s.rx + (Math.random() - 0.5) * 20, GEAR.SURF, 1, 0.5);
-    }
+      camY = lerp(camY, clamp(s.ry - 6, 2, GEAR.CAM_Y), Math.min(1, dt / 150));
 
-    if (!s.broke) air = Math.max(0.03, air - drain * dt);
-    if (air < 0.25 && s.head === 'hold') s.head = 'strain';
-    syncMeter(air);
-
-    // Bubble column from the floor jet, and slow leaks from the recruit's nose
-    jetT -= dt;
-    if (jetT <= 0) {
-      jetT = 70 + Math.random() * 60;
-      bubble(parts, GEAR.JET_X + (Math.random() - 0.5) * 3, GEAR.FLOOR - 1, {
-        size: Math.random() < 0.2 ? 3 : Math.random() < 0.5 ? 2 : 1, vy: -(0.03 + Math.random() * 0.03)
-      });
-    }
-    noseT -= dt;
-    if (noseT <= 0 && !s.broke) {
-      noseT = 800 + Math.random() * 500;
+      // Bubble column from the floor jet, slow leaks from the nose, fizz from busy hands
+      jetT -= dt;
+      if (jetT <= 0) {
+        jetT = 70 + Math.random() * 60;
+        bubble(parts, GEAR.JET_X + (Math.random() - 0.5) * 3, GEAR.FLOOR - 1, {
+          size: Math.random() < 0.2 ? 3 : Math.random() < 0.5 ? 2 : 1, vy: -(0.03 + Math.random() * 0.03)
+        });
+      }
       const [ox, oy] = origin();
-      bubble(parts, ox + 21, oy + 9);
-      if (Math.random() < 0.5) bubble(parts, ox + 22, oy + 10);
-    }
-    if (s.mode === 'rise' && !s.broke && Math.random() < dt * 0.05) {
-      const [ox, oy] = origin();
-      bubble(parts, ox + 14 + Math.random() * 16, oy + 30 + Math.random() * 12, { size: 2 });
-    }
-
-    for (let i = debris.length - 1; i >= 0; i--) {
-      const d = debris[i];
-      const resting = d.y + d.sprite.height >= GEAR.FLOOR + 2;
-      if (resting) {
-        d.y = GEAR.FLOOR + 2 - d.sprite.height;
-        d.vx *= Math.exp(-dt / 200);
-        d.vy = 0;
-        d.vr = 0;
-      } else {
-        d.vy = Math.min(d.vmax, d.vy + 0.00004 * dt);
-        d.vx *= Math.exp(-dt / 1500);
-        d.rot += d.vr * dt;
-        if (Math.random() < dt * 0.01) bubble(parts, d.x + d.sprite.width / 2, d.y);
+      noseT -= dt;
+      if (noseT <= 0 && !s.broke) {
+        noseT = 800 + Math.random() * 500;
+        bubble(parts, ox + 21, oy + 9);
+        if (Math.random() < 0.5) bubble(parts, ox + 22, oy + 10);
       }
-      d.x += d.vx * dt;
-      d.y += d.vy * dt;
-      if (d.x < -30 || d.x > W + 30) debris.splice(i, 1);
-    }
-  }
-
-  function render() {
-    const { ctx } = stage;
-    const cy = Math.round(camY);
-    ctx.drawImage(world, 0, -cy);
-
-    // Light rays from the surface
-    for (let i = 0; i < 4; i++) {
-      const x0 = 16 + i * 34 + Math.sin(t * 0.0005 + i * 1.7) * 5;
-      for (let y = GEAR.SURF + 1; y < GEAR.FLOOR; y++) {
-        const depth = (y - GEAR.SURF) / (GEAR.FLOOR - GEAR.SURF);
-        if (depth > 0.85) break;
-        ctx.fillStyle = `rgba(190, 235, 255, ${(0.16 * (1 - depth / 0.85)).toFixed(3)})`;
-        ctx.fillRect(Math.round(x0 + (y - GEAR.SURF) * 0.35), y - cy, Math.round(5 + depth * 8), 1);
+      if (s.working && s.hands && Math.random() < dt * 0.02) bubble(parts, ox + s.hands[1][0], oy + s.hands[1][1] - 1);
+      if (s.mode === 'bolt' && !s.broke && Math.random() < dt * 0.05) {
+        bubble(parts, ox + 14 + Math.random() * 16, oy + 30 + Math.random() * 12, { size: 2 });
       }
-    }
-    // Caustic flecks on the floor
-    ctx.fillStyle = 'rgba(160, 220, 255, 0.5)';
-    for (let x = GEAR.LWALL; x < GEAR.RWALL; x++) {
-      if (Math.sin(x * 0.4 + t * 0.003) + Math.sin(x * 0.13 - t * 0.002) > 1.5) ctx.fillRect(x, GEAR.FLOOR + 1 - cy, 1, 1);
-    }
 
-    // Underside of the surface
-    for (let x = GEAR.LWALL; x < GEAR.RWALL; x++) {
-      const y = surfaceAt(x) - cy;
-      if (y > GEAR.SURF - cy) px(ctx, x, GEAR.SURF - cy, '#0f1822');
-      px(ctx, x, y, '#cdeeff');
-      px(ctx, x, y + 1, '#6fb8e8');
-    }
-
-    for (const d of debris) {
-      const cx = Math.round(d.x + d.sprite.width / 2);
-      const cyy = Math.round(d.y + d.sprite.height / 2) - cy;
-      ctx.save();
-      ctx.translate(cx, cyy);
-      ctx.rotate(quant(d.rot, 16));
-      ctx.drawImage(d.sprite, -Math.round(d.sprite.width / 2), -Math.round(d.sprite.height / 2));
-      ctx.restore();
-    }
-
-    drawRecruit();
-    const [ox, oy] = origin();
-    ctx.drawImage(rb.canvas, ox, oy - cy);
-
-    drawParticles(ctx, parts, 0, cy);
-
-    if (s.hl && s.hl !== 'surface') {
-      const [ax, ay] = GEAR_ANCHORS[s.hl];
-      drawSparkle(ctx, ox + ax, oy + ay - cy, t);
-    }
-    if (s.hl === 'surface' && t % 450 < 300) {
-      for (let x = s.rx - 26; x < s.rx + 26; x += 4) px(ctx, x, GEAR.SURF - cy, ACCENT, 2, 1);
-      const ax = Math.round(s.rx);
-      const ay = oy - cy - 6;
-      px(ctx, ax, ay - 3, ACCENT, 1, 1);
-      px(ctx, ax - 1, ay - 2, ACCENT, 3, 1);
-      px(ctx, ax - 2, ay - 1, ACCENT, 5, 1);
-      px(ctx, ax, ay, ACCENT, 1, 3);
-    }
-
-    drawAirHud(ctx, air, t);
-  }
-
-  return {
-    holdMs: 1500,
-
-    mount(el, character, ctxInfo) {
-      info = ctxInfo;
-      syncMeter = meterSync(info);
-      const cycle = (info?.prepMs ?? 1700) + (info?.windowMs ?? 2400) + (info?.resultMs ?? 700);
-      drain = 0.55 / ((info?.steps?.length ?? 6) * cycle);
-      colors = recruitColors(character);
-      const pal = { ...GEAR_PAL, s: colors.skin, S: colors.skinShade, h: colors.hair, H: colors.hairShade };
-      sprites = Object.fromEntries(Object.entries(GEAR_SPRITES).map(([k, rows]) => [k, spriteFromRows(rows, pal)]));
-      sprites.heads = Object.fromEntries(Object.entries(GEAR_HEADS).map(([k, rows]) => [k, spriteFromRows(rows, pal)]));
-      stage = createPixelStage(el, W, H);
-      el.classList.add('mg-stage--pool');
-      rb = createBuffer(RB_W, RB_H);
-      lay = createBuffer(RB_W, RB_H);
-      scratch = createBuffer(RB_W, RB_H);
-      camoPattern = stage.ctx.createPattern(spriteFromRows(CAMO_TILE, CAMO), 'repeat');
-      world = buildGearWorld();
-      for (let i = 0; i < 24; i++) {
-        bubble(parts, GEAR.JET_X + (Math.random() - 0.5) * 3, GEAR.SURF + 4 + Math.random() * (GEAR.FLOOR - GEAR.SURF - 6), { size: 1 + Math.floor(Math.random() * 3) });
+      for (let i = debris.length - 1; i >= 0; i--) {
+        const d = debris[i];
+        if (d.y + d.sprite.height >= GEAR.FLOOR + 2) {
+          d.y = GEAR.FLOOR + 2 - d.sprite.height;
+          d.vx *= Math.exp(-dt / 200);
+          d.vy = 0;
+          d.vr = 0;
+        } else {
+          d.vy = Math.min(d.vmax, d.vy + 0.00004 * dt);
+          d.vx *= Math.exp(-dt / 1500);
+          d.rot += d.vr * dt;
+          if (Math.random() < dt * 0.01) bubble(parts, d.x + d.sprite.width / 2, d.y);
+        }
+        d.x += d.vx * dt;
+        d.y += d.vy * dt;
+        if (d.x < -30 || d.x > W + 30) debris.splice(i, 1);
       }
-      syncMeter(air);
-      render();
-    },
-
-    onPrep(step) {
-      s.gear = gearKind(step);
-      s.hl = null;
-      s.reachTarget = 1;
-      s.reachRate = 1 / ((info?.prepMs ?? 1700) * 0.75);
-    },
-
-    onExecute() {
-      s.hl = s.gear;
-      s.reach = 1;
-    },
-
-    onHit() {
-      const g = s.gear;
-      s.hl = null;
-      if (g === 'surface') {
-        s.mode = 'rise';
-        s.modeT = 0;
-        s.ry0 = s.ry;
-        s.reachTarget = 0;
-        s.reach = 0;
-        return;
-      }
-      dropGear(g);
-      s.reachTarget = 0;
-    },
-
-    onMiss() {
-      const g = s.gear;
-      s.hl = null;
-      s.reachTarget = 0;
-      if (g === 'surface') {
-        s.mode = 'riseFail';
-        s.modeT = 0;
-        s.ry0 = s.ry;
-        struggle(0.1);
-        return;
-      }
-      struggle(0.08);
-    },
-
-    onTick(dt) {
-      if (!stage) return;
-      dt = Math.min(dt, 50);
-      t += dt;
-      update(dt);
       updateParticles(parts, dt, surfaceAt);
-      render();
     },
 
-    dispose() {
-      parts.clear();
-      debris.length = 0;
-      stage?.canvas.remove();
-      stage = null;
+    render(ctx, { air = 1, hud = true } = {}) {
+      const cy = Math.round(camY);
+      ctx.drawImage(world, 0, -cy);
+
+      // Light rays from the surface
+      for (let i = 0; i < 4; i++) {
+        const x0 = 16 + i * 34 + Math.sin(t * 0.0005 + i * 1.7) * 5;
+        for (let y = GEAR.SURF + 1; y < GEAR.FLOOR; y++) {
+          const depth = (y - GEAR.SURF) / (GEAR.FLOOR - GEAR.SURF);
+          if (depth > 0.85) break;
+          ctx.fillStyle = `rgba(190, 235, 255, ${(0.16 * (1 - depth / 0.85)).toFixed(3)})`;
+          ctx.fillRect(Math.round(x0 + (y - GEAR.SURF) * 0.35), y - cy, Math.round(5 + depth * 8), 1);
+        }
+      }
+      // Caustic flecks on the floor
+      ctx.fillStyle = 'rgba(160, 220, 255, 0.5)';
+      for (let x = GEAR.LWALL; x < GEAR.RWALL; x++) {
+        if (Math.sin(x * 0.4 + t * 0.003) + Math.sin(x * 0.13 - t * 0.002) > 1.5) ctx.fillRect(x, GEAR.FLOOR + 1 - cy, 1, 1);
+      }
+      // Underside of the surface
+      for (let x = GEAR.LWALL; x < GEAR.RWALL; x++) {
+        const y = surfaceAt(x) - cy;
+        if (y > GEAR.SURF - cy) px(ctx, x, GEAR.SURF - cy, '#0f1822');
+        px(ctx, x, y, '#cdeeff');
+        px(ctx, x, y + 1, '#6fb8e8');
+      }
+
+      for (const d of debris) {
+        ctx.save();
+        ctx.translate(Math.round(d.x + d.sprite.width / 2), Math.round(d.y + d.sprite.height / 2) - cy);
+        ctx.rotate(quant(d.rot, 16));
+        ctx.drawImage(d.sprite, -Math.round(d.sprite.width / 2), -Math.round(d.sprite.height / 2));
+        ctx.restore();
+      }
+
+      drawRecruit();
+      const [ox, oy] = origin();
+      ctx.drawImage(rb.canvas, ox, oy - cy);
+      drawParticles(ctx, parts, 0, cy);
+
+      if (s.hl && GEAR_ANCHORS[s.hl]) {
+        const [ax, ay] = GEAR_ANCHORS[s.hl];
+        drawSparkle(ctx, ox + ax, oy + ay - cy, t);
+      } else if (s.hl === 'surface' && t % 450 < 300) {
+        for (let x = s.rx - 26; x < s.rx + 26; x += 4) px(ctx, x, GEAR.SURF - cy, ACCENT, 2, 1);
+        const ax = Math.round(s.rx);
+        const ay = oy - cy - 6;
+        px(ctx, ax, ay - 3, ACCENT, 1, 1);
+        px(ctx, ax - 1, ay - 2, ACCENT, 3, 1);
+        px(ctx, ax - 2, ay - 1, ACCENT, 5, 1);
+        px(ctx, ax, ay, ACCENT, 1, 3);
+      }
+      if (hud) drawAirHud(ctx, air, t);
     }
   };
 }

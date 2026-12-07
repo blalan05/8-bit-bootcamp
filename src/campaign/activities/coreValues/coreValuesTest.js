@@ -1,62 +1,53 @@
 import { buildActivityResult } from '../../activityRegistry.js';
 import { CoreValuesScene } from './coreValuesScene.js';
 
-const TRAITS = [
-  {
-    trait: 'Justice',
-    definition: 'Giving reward and punishment according to the merits of the case in question.',
-    distractors: [
-      'Following orders without question.',
-      'Winning at all costs in every situation.',
-      'Keeping your uniform squared away at all times.'
-    ]
-  },
-  {
-    trait: 'Judgment',
-    definition: 'The ability to weigh facts and possible solutions on which to base sound decisions.',
-    distractors: [
-      'Never admitting when you are wrong.',
-      'Making the fastest decision every time.',
-      'Deferring every decision to a senior Marine.'
-    ]
-  },
-  {
-    trait: 'Dependability',
-    definition: 'The willing and voluntary support of the policies and orders of the chain of command.',
-    distractors: [
-      'Doing only what is explicitly ordered.',
-      'Never volunteering for extra duty.',
-      'Keeping personal plans above unit commitments.'
-    ]
-  },
-  {
-    trait: 'Integrity',
-    definition: 'Uprightness of character and soundness of moral principles; truthfulness and honesty.',
-    distractors: [
-      'Telling people what they want to hear.',
-      'Protecting your friends even when they are wrong.',
-      'Avoiding paperwork whenever possible.'
-    ]
-  },
-  {
-    trait: 'Decisiveness',
-    definition: 'Ability to make decisions promptly and to announce them in a clear, forceful manner.',
-    distractors: [
-      'Waiting until every detail is perfect.',
-      'Letting the squad vote on tactical calls.',
-      'Changing your mind after every new report.'
-    ]
-  },
-  {
-    trait: 'Tact',
-    definition: 'The ability to deal with others without creating offense.',
-    distractors: [
-      'Saying exactly what you think at all times.',
-      'Avoiding difficult conversations entirely.',
-      'Using sarcasm to keep junior Marines in line.'
-    ]
-  }
-];
+/** The 14 leadership traits (JJ DID TIE BUCKLE) with their Marine Corps definitions. */
+const TRAITS = {
+  Justice: 'Giving reward and punishment according to the merits of the case in question; administering a system of rewards and punishments impartially and consistently.',
+  Judgment: 'The ability to weigh facts and possible courses of action in order to make sound decisions.',
+  Dependability: 'The certainty of proper performance of duty.',
+  Initiative: 'Taking action in the absence of orders.',
+  Decisiveness: 'The ability to make decisions promptly and to announce them in a clear, forceful manner.',
+  Tact: 'The ability to deal with others without creating hostility.',
+  Integrity: 'Uprightness of character and soundness of moral principles; includes the qualities of truthfulness and honesty.',
+  Enthusiasm: 'The display of sincere interest and exuberance in the performance of duty.',
+  Bearing: 'Creating a favorable impression in carriage, appearance, and personal conduct at all times.',
+  Unselfishness: 'Avoidance of providing for one\'s own comfort and personal advancement at the expense of others.',
+  Courage: 'A mental quality that recognizes fear of danger or criticism, but enables one to proceed in the face of it with calmness and firmness.',
+  Knowledge: 'Understanding of a science or an art; the range of one\'s information, including professional knowledge and an understanding of your Marines.',
+  Loyalty: 'The quality of faithfulness to country, the Corps, the unit, and to one\'s seniors, subordinates, and peers.',
+  Endurance: 'The mental and physical stamina measured by the ability to withstand pain, fatigue, stress, and hardship.'
+};
+
+/** Traits recruits mix up; wrong answers are drawn from these first. */
+const CONFUSABLE = {
+  Justice: ['Judgment', 'Integrity', 'Tact', 'Loyalty'],
+  Judgment: ['Decisiveness', 'Knowledge', 'Justice', 'Initiative'],
+  Dependability: ['Loyalty', 'Endurance', 'Enthusiasm', 'Initiative'],
+  Initiative: ['Decisiveness', 'Enthusiasm', 'Dependability', 'Courage'],
+  Decisiveness: ['Judgment', 'Initiative', 'Courage', 'Bearing'],
+  Tact: ['Bearing', 'Justice', 'Unselfishness', 'Integrity'],
+  Integrity: ['Justice', 'Loyalty', 'Bearing', 'Dependability'],
+  Enthusiasm: ['Initiative', 'Dependability', 'Endurance', 'Bearing'],
+  Bearing: ['Tact', 'Integrity', 'Enthusiasm', 'Courage'],
+  Unselfishness: ['Loyalty', 'Tact', 'Justice', 'Dependability'],
+  Courage: ['Endurance', 'Decisiveness', 'Bearing', 'Initiative'],
+  Knowledge: ['Judgment', 'Initiative', 'Integrity', 'Dependability'],
+  Loyalty: ['Dependability', 'Unselfishness', 'Integrity', 'Justice'],
+  Endurance: ['Courage', 'Dependability', 'Enthusiasm', 'Bearing']
+};
+
+const CORE_VALUES_ROUND = {
+  kicker: 'Name the Marine Corps Core Values',
+  prompt: 'CORE VALUES',
+  board: 'CORE VALUES',
+  cue: 'SOUND OFF!',
+  answer: 'Honor, Courage, Commitment',
+  wrong: ['Honor, Loyalty, Commitment', 'Courage, Integrity, Discipline', 'Duty, Honor, Country']
+};
+
+const TRAIT_ROUNDS = 7;
+const REVEAL_MS = 1400;
 
 function shuffle(arr) {
   const copy = [...arr];
@@ -67,38 +58,70 @@ function shuffle(arr) {
   return copy;
 }
 
+/** Alternates "define the trait" and "name the trait" so neither long nor short answers give it away. */
+function buildRounds() {
+  const traits = shuffle(Object.keys(TRAITS)).slice(0, TRAIT_ROUNDS);
+  const rounds = traits.map((trait, i) => {
+    const wrongTraits = shuffle(CONFUSABLE[trait]).slice(0, 3);
+    if (i % 2 === 0) {
+      return {
+        kicker: 'Define the leadership trait',
+        prompt: trait.toUpperCase(),
+        board: trait.toUpperCase(),
+        cue: 'DEFINE IT!',
+        answer: TRAITS[trait],
+        wrong: wrongTraits.map(t => TRAITS[t])
+      };
+    }
+    return {
+      kicker: 'Which leadership trait is this?',
+      prompt: TRAITS[trait],
+      long: true,
+      board: 'WHICH TRAIT?',
+      cue: 'NAME THE TRAIT!',
+      answer: trait,
+      wrong: wrongTraits
+    };
+  });
+  rounds.splice(Math.floor(Math.random() * 3) + 2, 0, CORE_VALUES_ROUND);
+  return rounds;
+}
+
 /**
  * @param {HTMLElement} container
  * @param {object} character
  */
 export function runCoreValues(container, character) {
   return new Promise(resolve => {
-    const scene = new CoreValuesScene(container);
+    const scene = new CoreValuesScene(container, character);
+    const rounds = buildRounds();
     let index = 0;
     let correct = 0;
 
     function askRound() {
-      if (index >= TRAITS.length) {
+      if (index >= rounds.length) {
         scene.dispose();
-        const score = correct / TRAITS.length;
-        resolve(buildActivityResult(score, ['intelligence', 'leadership'], { correct, total: TRAITS.length }));
+        const score = correct / rounds.length;
+        resolve(buildActivityResult(score, ['intelligence', 'leadership'], { correct, total: rounds.length }));
         return;
       }
 
-      const item = TRAITS[index];
-      const choices = shuffle([item.definition, ...item.distractors]);
-      const answerIndex = choices.indexOf(item.definition);
+      const round = rounds[index];
+      const choices = shuffle([round.answer, ...round.wrong]);
+      const answerIndex = choices.indexOf(round.answer);
 
-      scene.showRound(item.trait, choices, index + 1, TRAITS.length);
+      scene.showRound(round, choices, index + 1, rounds.length);
 
       scene.choicesEl.addEventListener('click', function handler(e) {
         const btn = e.target.closest('[data-choice]');
         if (!btn) return;
         scene.choicesEl.removeEventListener('click', handler);
-        if (Number(btn.dataset.choice) === answerIndex) correct++;
+        const picked = Number(btn.dataset.choice);
+        if (picked === answerIndex) correct++;
+        scene.reveal(picked, answerIndex);
         index++;
-        askRound();
-      }, { once: false });
+        setTimeout(askRound, REVEAL_MS);
+      });
     }
 
     askRound();

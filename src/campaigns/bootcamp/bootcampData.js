@@ -105,8 +105,8 @@ export const BOOTCAMP_WEEKS = [
       },
       {
         id: 'w3d3',
-        title: 'Night Cleanup',
-        briefing: 'Report to the Barracks. Firewatch quarterdeck scrub — clean quietly without waking the platoon.',
+        title: 'Fire Watch',
+        briefing: 'Report to the Barracks. You have the 0200 fire watch: count the racks, clean quietly without waking the platoon, challenge anyone at the hatch, and wake your relief.',
         locationName: 'Barracks',
         activityId: 'nightCleanup',
         stats: ['dexterity']
@@ -123,9 +123,9 @@ export const BOOTCAMP_WEEKS = [
     name: 'Swim Week',
     theme: 'Phase 2 — Water survival, gear shed, inspections',
     days: [
-      { id: 'w4d1', title: 'Swim Qualification', briefing: 'Report to the Pool. Match stroke rhythm and surface to breathe on cue.', locationName: 'Pool', activityId: 'swimStrokes', stats: ['endurance'] },
-      { id: 'w4d2', title: 'Gear Shed', briefing: 'Report to the Pool. Shed gear in the correct order before your air runs out.', locationName: 'Pool', activityId: 'gearShed', stats: ['dexterity', 'endurance'] },
-      { id: 'w4d3', title: 'Footlocker Inspection', briefing: 'Report to the Barracks. Spot every discrepancy in your footlocker before the D.I. finishes his walk.', locationName: 'Barracks', activityId: 'footlockerInspection', stats: ['leadership', 'intelligence'] }
+      { id: 'w4d1', title: 'Swim Qualification', briefing: 'Report to the Pool. Jump from the 10 ft tower, swim 50 meters in utilities, then tread water.', locationName: 'Pool', activityId: 'swimStrokes', stats: ['endurance', 'strength'] },
+      { id: 'w4d2', title: 'Gear Shed', briefing: 'Report to the Pool. Go under in full gear, shed it on one breath and surface with your rifle.', locationName: 'Pool', activityId: 'gearShed', stats: ['dexterity', 'endurance'] },
+      { id: 'w4d3', title: 'Footlocker Inspection', briefing: 'Report to the Barracks. Square away your footlocker to the standard display before the D.I. reaches your rack.', locationName: 'Barracks', activityId: 'footlockerInspection', stats: ['leadership', 'intelligence'] }
     ],
     sideQuests: [
       { id: 'w4_scared', title: 'Scared of the Water', availableAfterDay: 1, locationName: 'Pool', questId: 'scaredOfWater' }
@@ -136,10 +136,11 @@ export const BOOTCAMP_WEEKS = [
     name: 'Team Week / Interior Guard',
     theme: 'Phase 2 — Log drills, obstacle courses, squad leadership',
     days: [
-      { id: 'w5d1', title: 'Log Drills', briefing: 'Report to the Logs. Sync your lift when all four teammates align in the zone.', locationName: 'Logs', activityId: 'logTeamLift', stats: ['strength', 'leadership'] },
-      { id: 'w5d2', title: 'Fire Team Course', briefing: 'Report to the Obstacle Course. Hit each obstacle key before the window closes.', locationName: 'Obstacle Course', activityId: 'obstacleRun', stats: ['dexterity'] },
-      { id: 'w5d3', title: 'High Obstacle Course', briefing: 'Report to the Obstacle Course. Climb the high course — missed grips cost you height.', locationName: 'Obstacle Course', activityId: 'highObstacle', stats: ['strength', 'dexterity'] },
-      { id: 'w5d4', title: 'Reaction Course', briefing: 'Report to the Obstacle Course. Sequence planks and ropes to cross the gap.', locationName: 'Obstacle Course', activityId: 'reactionCourse', stats: ['intelligence', 'leadership'] }
+      { id: 'w5d1', title: 'Log Drills', briefing: 'Report to the Logs. Five recruits, one log: move on the count, and keep your team in step.', locationName: 'Logs', activityId: 'logTeamLift', stats: ['strength', 'leadership'] },
+      { id: 'w5d2', title: 'Obstacle Course', briefing: 'Report to the Obstacle Course. Run the lane on your own: over the walls, under the wire, across the trench, up the rope.', locationName: 'Obstacle Course', activityId: 'obstacleCourse', stats: ['dexterity'] },
+      { id: 'w5d3', title: 'Fire Team Course', briefing: 'Report to the Obstacle Course. Same lane, now as a fire team: help the next man over, and the team finishes when the last man crosses.', locationName: 'Obstacle Course', activityId: 'obstacleRun', stats: ['dexterity', 'leadership'] },
+      { id: 'w5d4', title: 'High Obstacle Course', briefing: 'Report to the Confidence Course. Climb the Stairway to Heaven and cross the Slide for Life. Missed grips cost you height.', locationName: 'Obstacle Course', activityId: 'highObstacle', stats: ['strength', 'dexterity'] },
+      { id: 'w5d5', title: 'Reaction Course', briefing: 'Report to the Reaction Course. You lead the fire team: get everyone and the ammo can across the pit with a few planks.', locationName: 'Obstacle Course', activityId: 'reactionCourse', stats: ['intelligence', 'leadership'] }
     ],
     sideQuests: [
       { id: 'w5_blister', title: 'Blister Check', availableAfterDay: 1, locationName: 'Barracks', questId: 'blisterCheck' },
@@ -151,9 +152,9 @@ export const BOOTCAMP_WEEKS = [
     name: 'Combat Week',
     theme: 'Phase 2 — Pugil sticks, bayonet, rappelling',
     days: [
-      { id: 'w6d1', title: 'Pugil Sticks', briefing: 'Report to Thunderdown. Read your opponent and counter before impact.', locationName: 'Thunderdown', activityId: 'pugilDuel', stats: ['strength', 'dexterity'] },
-      { id: 'w6d2', title: 'Bayonet Course', briefing: 'Report to Drill Practice. Thrust and slash in rhythm down the lane.', locationName: 'Drill Practice', activityId: 'bayonetCourse', stats: ['strength'] },
-      { id: 'w6d3', title: 'Rappelling', briefing: 'Report to the Rappell Course. Control your brake hand on the descent — bounce cadence matters.', locationName: 'Rappell Course', activityId: 'rappelTower', stats: ['dexterity'] }
+      { id: 'w6d1', title: 'Pugil Sticks', briefing: 'Report to Thunderdown. Helmets, flak and pugil sticks: block what he throws, then make him pay while he is open.', locationName: 'Thunderdown', activityId: 'pugilDuel', stats: ['strength', 'dexterity'] },
+      { id: 'w6d2', title: 'Bayonet Course', briefing: 'Report to Drill Practice. Fix bayonets: thrust, slash, butt stroke and drive through every dummy down the lane.', locationName: 'Drill Practice', activityId: 'bayonetCourse', stats: ['strength', 'dexterity'] },
+      { id: 'w6d3', title: 'Rappelling', briefing: 'Report to the Rappell Course. Kick out, release, brake: control the descent with your brake hand.', locationName: 'Rappell Course', activityId: 'rappelTower', stats: ['dexterity'] }
     ]
   },
   {
@@ -161,9 +162,9 @@ export const BOOTCAMP_WEEKS = [
     name: 'Grass Week',
     theme: 'Phase 3 — Snapping in, weapons maintenance, knowledge',
     days: [
-      { id: 'w7d1', title: 'Snapping In', briefing: 'Report to the Rifle Range. Steady your aim, control your breath, and place shots inside the ring.', locationName: 'Rifle Range', activityId: 'steadyAim', stats: ['dexterity', 'intelligence'] },
-      { id: 'w7d2', title: 'Weapons Maintenance', briefing: 'Report to the Armoury. Field-strip the rifle in the correct order before time runs out.', locationName: 'Armoury', activityId: 'fieldStrip', stats: ['intelligence', 'dexterity'] },
-      { id: 'w7d3', title: 'Knowledge Exam', briefing: 'Report to the Lecture Hall. Complete the General Orders — every word matters.', locationName: 'Lecture Hall', activityId: 'knowledgeExam', stats: ['intelligence'] }
+      { id: 'w7d1', title: 'Snapping In', briefing: 'Report to the Rifle Range. Snap in with the PMI: breathe, hold at the natural pause, and squeeze the shot off with the post in the black.', locationName: 'Rifle Range', activityId: 'steadyAim', stats: ['dexterity', 'intelligence'] },
+      { id: 'w7d2', title: 'Weapons Maintenance', briefing: 'Report to the Armoury. Clear the weapon, field strip it, put it back together and pass the functions check.', locationName: 'Armoury', activityId: 'fieldStrip', stats: ['intelligence', 'dexterity'] },
+      { id: 'w7d3', title: 'Knowledge Exam', briefing: 'Report to the Lecture Hall for the written exam. All 11 General Orders word for word, then rank, history and your rifle. Score under 80 percent and you fail.', locationName: 'Lecture Hall', activityId: 'knowledgeExam', stats: ['intelligence'] }
     ],
     sideQuests: [
       { id: 'w7_carepkg', title: 'Care Package', availableAfterDay: 1, locationName: 'MCX', questId: 'carePackage' }
@@ -174,9 +175,9 @@ export const BOOTCAMP_WEEKS = [
     name: 'Table 1',
     theme: 'Phase 3 — Live-fire qualification, inspections, buddy aid',
     days: [
-      { id: 'w8d1', title: 'Table 1 Qualification', briefing: 'Report to the Rifle Range. Adjust for wind and qualify across three positions.', locationName: 'Rifle Range', activityId: 'rifleQual', stats: ['dexterity', 'intelligence'] },
-      { id: 'w8d2', title: 'Uniform Inspection', briefing: 'Report to the Barracks. Spot every discrepancy before the D.I. finishes his walk.', locationName: 'Barracks', activityId: 'inspection', stats: ['leadership', 'intelligence'] },
-      { id: 'w8d3', title: 'Buddy Aid', briefing: 'Report to Medical. Triage casualties and execute first aid in the correct order.', locationName: 'Medical', activityId: 'buddyAid', stats: ['intelligence'] }
+      { id: 'w8d1', title: 'Table 1 Qualification', briefing: 'Report to the Rifle Range. Qualification day: 200, 300 and 500 yard lines, slow and rapid fire. Read the flags. Every Marine a rifleman.', locationName: 'Rifle Range', activityId: 'rifleQual', stats: ['dexterity', 'intelligence'] },
+      { id: 'w8d2', title: 'Uniform Inspection', briefing: 'Report to the Barracks. Battalion Commander\'s inspection: square away your uniform, know your rifle serial number, and do not eyeball the officer.', locationName: 'Barracks', activityId: 'inspection', stats: ['leadership', 'intelligence'] },
+      { id: 'w8d3', title: 'Buddy Aid', briefing: 'Combat lifesaver training. Care under fire: get the casualty to cover. Then MARCH: massive bleeding, airway, respiration, circulation, hypothermia.', locationName: 'Medical', activityId: 'buddyAid', stats: ['intelligence'] }
     ],
     sideQuests: [
       { id: 'w8_companymouse', title: 'Company House Mouse', availableAfterDay: 1, locationName: 'Company Office', questId: 'companyHouseMouse', maxHeight: 35, requiresQuest: 'w3_housemouse' }
@@ -187,10 +188,10 @@ export const BOOTCAMP_WEEKS = [
     name: 'Table 2 / BWT',
     theme: 'Phase 3 — Land nav, gas chamber, night ops, field hike',
     days: [
-      { id: 'w9d1', title: 'Land Navigation', briefing: 'Report to the trail loop. Follow bearings and paces to each checkpoint.', locationName: 'The trail loop', activityId: 'landNav', stats: ['intelligence'] },
-      { id: 'w9d2', title: 'Gas Chamber', briefing: 'Report to the Gas Chamber. Don and clear your mask on command — controlled breathing under CS gas.', locationName: 'Gas Chamber', activityId: 'gasChamber', stats: ['endurance'] },
-      { id: 'w9d3', title: 'Night Infiltration', briefing: 'Report to Drill Practice. Move quietly — freeze when the flare pops.', locationName: 'Drill Practice', activityId: 'nightMove', stats: ['dexterity'] },
-      { id: 'w9d4', title: 'Full Gear Hike', briefing: 'Report to the trail loop. Manage pace and help struggling teammates.', locationName: 'The trail loop', activityId: 'humpPrep', stats: ['endurance', 'leadership'] }
+      { id: 'w9d1', title: 'Land Navigation', briefing: 'Report to the trail loop with your compass. Shoot each azimuth, keep your pace count, and bring back the right stake codes before the course closes.', locationName: 'The trail loop', activityId: 'landNav', stats: ['intelligence'] },
+      { id: 'w9d2', title: 'Gas Chamber', briefing: 'Report to the Gas Chamber. Don and clear your mask in nine seconds, break the seal on command, then unmask and sound off in the CS. Do not touch your face.', locationName: 'Gas Chamber', activityId: 'gasChamber', stats: ['endurance'] },
+      { id: 'w9d3', title: 'Night Infiltration', briefing: 'Report to Drill Practice for the night infiltration course. Low crawl the wire, stay under the tracers, and freeze when the flares go up.', locationName: 'Drill Practice', activityId: 'nightMove', stats: ['dexterity'] },
+      { id: 'w9d4', title: 'Full Gear Hike', briefing: 'Report to the trail loop for a full gear hike. Hold your interval, drink at the halts, take care of your feet, and do not let the man in front of you fall out.', locationName: 'The trail loop', activityId: 'humpPrep', stats: ['endurance', 'leadership'] }
     ],
     sideQuests: [
       { id: 'w9_doubter', title: 'The Doubter', availableAfterDay: 1, locationName: 'Barracks', questId: 'theDoubter' }
@@ -201,7 +202,7 @@ export const BOOTCAMP_WEEKS = [
     name: 'The Crucible',
     theme: 'Phase 3 — 54-hour culminating event',
     days: [
-      { id: 'w10d1', title: 'Crucible: Day Events', briefing: 'Report to the Crucible Trail. Complete the day gauntlet on shared fatigue.', locationName: 'Crucible Trail', activityId: 'crucibleDay', stats: ['endurance', 'strength'] },
+      { id: 'w10d1', title: 'Crucible: Day Events', briefing: 'Report to the Crucible Trail. Warrior Stations: ammo resupply, casualty evacuation and the team wall, on little food and less sleep.', locationName: 'Crucible Trail', activityId: 'crucibleDay', stats: ['endurance', 'strength'] },
       { id: 'w10d2', title: 'Crucible: Night Events', briefing: 'Return to the Crucible Trail. Night movement and navigation under fatigue.', locationName: 'Crucible Trail', activityId: 'crucibleNight', stats: ['endurance', 'intelligence'] },
       { id: 'w10d3', title: 'The Reaper', briefing: 'Final hike on the Crucible Trail. Finish strong — the title is earned here.', locationName: 'Crucible Trail', activityId: 'reaperHike', stats: ['endurance', 'leadership'] }
     ]

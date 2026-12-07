@@ -73,15 +73,25 @@ export function getRank(character) {
   return RANKS[character?.campaign?.rankId] ?? RANKS.pvt;
 }
 
-/** Name with rank, e.g. "Cpl Smith". Recruits are addressed as Recruit until they graduate. */
-export function rankedName(character) {
+/** Display-only: boot camp recruits hold E-1 but are called Recruit until they graduate. */
+const RECRUIT = { id: 'recruit', grade: 1, title: 'Recruit', abbr: 'Rct' };
+
+/** Rank to show the player. Use getRank for promotion logic. */
+export function displayRank(character) {
   const rank = getRank(character);
-  if (!rank) return character?.name ?? '';
-  const campaign = getCampaignForCharacter(character);
-  if (campaign.usesRecruiter && character.campaign?.phase !== 'graduated' && rank.id === 'pvt') {
-    return `Recruit ${character.name}`;
+  if (rank?.id === 'pvt'
+    && getCampaignForCharacter(character).usesRecruiter
+    && character.campaign?.phase !== 'graduated') {
+    return RECRUIT;
   }
-  return `${rank.abbr} ${character.name}`;
+  return rank;
+}
+
+/** Name with rank, e.g. "Cpl Smith" or "Recruit Smith". */
+export function rankedName(character) {
+  const rank = displayRank(character);
+  if (!rank) return character?.name ?? '';
+  return `${rank === RECRUIT ? rank.title : rank.abbr} ${character.name}`;
 }
 
 /**
