@@ -1,4 +1,5 @@
 import { getCampaignForCharacter, getCampaignClimate } from '../campaigns/campaignRegistry.js';
+import { escapeHtml } from '../ui/html.js';
 import { perkName, PERK_INFO, rankedName } from './rank.js';
 
 /**
@@ -154,7 +155,7 @@ export function showPromotion(character, promotion) {
   return showPanel(`
     <h2 class="menu-title">${meritorious ? 'Meritorious Promotion' : 'Promotion'}</h2>
     <p class="menu-subtitle">${from.title} → ${to.title}</p>
-    <p class="schedule-assignment"><span class="rank-insignia">${to.abbr}</span>${character.name}</p>
+    <p class="schedule-assignment"><span class="rank-insignia">${to.abbr}</span>${escapeHtml(character.name)}</p>
     <p class="recruiter-copy">${meritorious ? 'An all-Honor operation. Your commander waived time in grade.' : 'Your conduct this operation earned the warrant.'} ${lead}</p>
     ${perks.length ? `<p class="recruiter-copy recruiter-copy--small">Unlocked:</p>${perkListHtml(character, perks)}` : ''}
   `, 'Pin It On');
@@ -172,7 +173,7 @@ export function showMeritoriousBoard(character, { promoted, checks }) {
   return showPanel(`
     <h2 class="menu-title">${promoted ? 'Meritorious Promotion' : 'Promotion Board'}</h2>
     <p class="menu-subtitle">${promoted ? 'Private → Private First Class' : 'Graduating as Private'}</p>
-    <p class="schedule-assignment"><span class="rank-insignia">${promoted ? 'PFC' : 'Pvt'}</span>${character.name}</p>
+    <p class="schedule-assignment"><span class="rank-insignia">${promoted ? 'PFC' : 'Pvt'}</span>${escapeHtml(character.name)}</p>
     <p class="recruiter-copy">${promoted
       ? 'Your Drill Instructors put you up for meritorious promotion. You graduate a Private First Class.'
       : 'The board passed you over this time. Earn your stripes in the fleet.'}</p>
@@ -231,7 +232,7 @@ export function showGraduation(character) {
       <div class="menu-panel schedule-panel graduation-panel">
         <h2 class="menu-title">${completion.title ?? (field ? 'Campaign Complete' : 'Graduation')}</h2>
         <p class="menu-subtitle">${completion.subtitle ?? campaign.subtitle}</p>
-        <p class="schedule-assignment">${rankedName(character)}</p>
+        <p class="schedule-assignment">${escapeHtml(rankedName(character))}</p>
         <p class="recruiter-copy">${honorsCopy}</p>
         <div class="graduation-stats">
           <div class="recruiter-result-row"><span>Readiness</span><span>${readiness}%</span></div>
@@ -319,23 +320,34 @@ export function showHeatExhaustion(character) {
  * Ironman recycle token consumed — run continues.
  * @param {object} character
  * @param {string} reason
+ * @param {string} [detail]
  */
-export function showRecycled(character, reason) {
+export function showRecycled(character, reason, detail) {
   const climate = getCampaignClimate(character);
   const field = getCampaignForCharacter(character).usesRecruiter === false;
   const labels = {
     performance: 'Performance Drop',
-    heat: climate.casualtyLabel
+    heat: detail ?? climate.casualtyLabel,
+    medical: detail ?? 'Medical Drop',
+    nd: detail ?? 'Negligent Discharge'
   };
+  const medical = reason === 'medical';
+  const nd = reason === 'nd';
   const copy = field
     ? {
       title: 'Back in the Fight',
-      body: 'Your squad leader vouched for you. One token consumed. Do not fail again.',
+      body: medical
+        ? 'You recovered at the field hospital and talked your way back to your unit. One token consumed. Stay healthy.'
+        : 'Your squad leader vouched for you. One token consumed. Do not fail again.',
       button: 'Continue Mission'
     }
     : {
       title: 'Recycled',
-      body: 'Your recycle paperwork was approved. One token consumed. Do not fail again.',
+      body: medical
+        ? 'You healed up in Medical Rehabilitation Platoon and were picked up by a new platoon. One token consumed. Stay healthy.'
+        : nd
+          ? 'After the investigation, the company commander recycled you instead of separating you. One token consumed. Clear your weapon.'
+          : 'Your recycle paperwork was approved. One token consumed. Do not fail again.',
       button: 'Continue Training'
     };
   return new Promise(resolve => {
@@ -364,14 +376,17 @@ export function showRecycled(character, reason) {
  * @param {object} character
  * @param {string} reason
  * @param {number} gritEarned
+ * @param {string} [detail]
  */
-export function showRunEnd(character, reason, gritEarned) {
+export function showRunEnd(character, reason, gritEarned, detail) {
   const campaign = getCampaignForCharacter(character);
   const climate = getCampaignClimate(character);
   const periodLabel = campaign.periodLabel ?? 'Week';
   const labels = {
     performance: 'Performance Drop',
-    heat: climate.casualtyLabel
+    heat: detail ?? climate.casualtyLabel,
+    medical: `${campaign.usesRecruiter === false ? 'Medevac' : 'Medical Drop'}${detail ? ` — ${detail}` : ''}`,
+    nd: detail ?? 'Negligent Discharge'
   };
   const week = character.campaign?.week ?? 1;
   const readiness = character.campaign?.readiness ?? 0;
@@ -384,7 +399,7 @@ export function showRunEnd(character, reason, gritEarned) {
       <div class="menu-panel schedule-panel runend-panel">
         <h2 class="menu-title">Run Ended</h2>
         <p class="menu-subtitle">${labels[reason] ?? 'Dropped'}</p>
-        <p class="schedule-assignment">${character.name}</p>
+        <p class="schedule-assignment">${escapeHtml(character.name)}</p>
         <p class="recruiter-copy">Ironman run over. Grit earned carries to The Locker for your next ${campaign.usesRecruiter === false ? 'Marine' : 'recruit'}.</p>
         <div class="graduation-stats">
           <div class="recruiter-result-row"><span>${periodLabel}s reached</span><span>${week}</span></div>

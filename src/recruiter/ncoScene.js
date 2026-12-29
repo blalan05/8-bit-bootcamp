@@ -90,11 +90,13 @@ export class NcoScene {
         <button type="button" class="btn btn-secondary nco-choice" data-choice="${i}">${choice.text}</button>
       `).join('');
 
-      this.choicesEl.addEventListener('click', (e) => {
+      const onChoice = (e) => {
         const btn = e.target.closest('[data-choice]');
         if (!btn) return;
+        this.choicesEl.removeEventListener('click', onChoice);
         resolve(Number(btn.dataset.choice));
-      }, { once: true });
+      };
+      this.choicesEl.addEventListener('click', onChoice);
     });
   }
 

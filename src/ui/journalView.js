@@ -105,7 +105,7 @@ function renderQuestLog(character, objective) {
   `;
 }
 
-function countLearnableNotes(character) {
+function learnableNoteIds(character) {
   const def = getCampaignForCharacter(character);
   const ids = new Set();
   for (const week of getCampaignWeeks(character)) {
@@ -113,14 +113,22 @@ function countLearnableNotes(character) {
       if (getFieldNote(def.id, day.activityId)) ids.add(day.activityId);
     }
   }
-  return ids.size;
+  return ids;
+}
+
+/** Scheduled notes fill the counter; rank duty and promotion notes are listed as extras. */
+function noteCount(character, notes) {
+  const ids = learnableNoteIds(character);
+  const learned = notes.filter(n => ids.has(n.activityId)).length;
+  const extra = notes.length - learned;
+  return `${learned} / ${ids.size}${extra ? ` +${extra}` : ''}`;
 }
 
 function renderKnowledge(character) {
   const def = getCampaignForCharacter(character);
   const notes = getLearnedFieldNotes(character);
   const lessons = getLessonsLearned(character);
-  const learnable = isSandbox(character) ? null : countLearnableNotes(character);
+  const count = isSandbox(character) ? null : noteCount(character, notes);
   const briefing = def.briefing?.lines ?? [];
 
   const brief = briefing.length ? `
@@ -154,7 +162,7 @@ function renderKnowledge(character) {
 
   return `
     ${brief}
-    <h3 class="sheet-heading">Field Manual ${learnable != null ? `<span class="journal-count">${notes.length} / ${learnable}</span>` : ''}</h3>
+    <h3 class="sheet-heading">Field Manual ${count != null ? `<span class="journal-count">${count}</span>` : ''}</h3>
     ${noteList}
     <h3 class="sheet-heading">Lessons Learned</h3>
     ${lessonList}

@@ -1,9 +1,20 @@
 import { CharacterPreview } from './characterPreview.js';
-import { getAllBackgrounds, createDraftCharacter, createCharacter, validateCharacterName, getBackgroundById } from './createCharacter.js';
+import {
+  getAllBackgrounds, getAllHometowns, createDraftCharacter, createCharacter, validateCharacterName,
+  getBackgroundById, getOriginModifiers
+} from './createCharacter.js';
 import { getAllOutfits, getAllSkinTones, getAllHairColors } from './appearance.js';
 import { getRandomName } from './randomNames.js';
 import { STAT_KEYS, formatStatLabel, STAT_TOOLTIPS, rollCoreStats, getFinalStats, getStatTotal, canDecreaseCoreStat, canIncreaseCoreStat } from './stats.js';
 import { hasPerk } from '../campaign/metaProgress.js';
+
+/** "+1 STR · −1 DEX" */
+function formatModifiers(mods = {}) {
+  return STAT_KEYS.filter(k => mods[k])
+    .sort((a, b) => mods[b] - mods[a])
+    .map(k => `${mods[k] > 0 ? '+' : '−'}${Math.abs(mods[k])} ${formatStatLabel(k)}`)
+    .join(' · ');
+}
 
 /**
  * Mode / difficulty selection step.
@@ -97,6 +108,7 @@ export async function showCharacterCreation(slotIndex) {
 
   return new Promise(resolve => {
     const backgrounds = getAllBackgrounds();
+    const hometowns = getAllHometowns();
     const outfits = getAllOutfits();
     const skinTones = getAllSkinTones();
     const hairColors = getAllHairColors();
@@ -139,13 +151,17 @@ export async function showCharacterCreation(slotIndex) {
             <div class="background-list" id="background-list"></div>
           </fieldset>
           <fieldset class="field">
+            <legend>Hometown</legend>
+            <div class="background-list" id="hometown-list"></div>
+          </fieldset>
+          <fieldset class="field">
             <legend>Stats</legend>
             <div class="stat-toolbar">
               <button type="button" class="btn btn-secondary btn-compact" id="btn-roll-stats">Roll Stats</button>
               <span class="stat-meta" id="stat-total">Total: 50</span>
               <span class="stat-meta stat-meta--points" id="stat-points">Points: 0</span>
             </div>
-            <p class="stat-hint">Lower a stat (−) to earn a point, then raise another (+). Background bonuses apply on top.</p>
+            <p class="stat-hint">Lower a stat (−) to earn a point, then raise another (+). Background and hometown bonuses apply on top.</p>
             <div class="stats-grid" id="stats-grid"></div>
           </fieldset>
           <label class="field">
@@ -177,6 +193,7 @@ export async function showCharacterCreation(slotIndex) {
     const skinSwatches = overlay.querySelector('#skin-swatches');
     const hairSwatches = overlay.querySelector('#hair-swatches');
     const backgroundList = overlay.querySelector('#background-list');
+    const hometownList = overlay.querySelector('#hometown-list');
     const statsGrid = overlay.querySelector('#stats-grid');
     const statTotalEl = overlay.querySelector('#stat-total');
     const statPointsEl = overlay.querySelector('#stat-points');
@@ -205,14 +222,22 @@ export async function showCharacterCreation(slotIndex) {
       `).join('');
     }
 
+    function renderHometowns() {
+      hometownList.innerHTML = hometowns.map(h => `
+        <label class="background-option${draft.hometownId === h.id ? ' background-option--selected' : ''}">
+          <input type="radio" name="hometown" value="${h.id}" ${draft.hometownId === h.id ? 'checked' : ''} />
+          <span class="background-name">${h.name} <span class="hometown-city">· ${h.city}</span></span>
+          <span class="background-desc">${h.description} <span class="hometown-mods">${formatModifiers(h.modifiers)}</span></span>
+        </label>
+      `).join('');
+    }
+
     function syncDraftStats() {
-      const bg = getBackgroundById(draft.backgroundId);
-      draft.stats = getFinalStats(draft.coreStats, bg.modifiers);
+      draft.stats = getFinalStats(draft.coreStats, getOriginModifiers(draft.backgroundId, draft.hometownId));
     }
 
     function renderStats() {
-      const bg = getBackgroundById(draft.backgroundId);
-      const final = getFinalStats(draft.coreStats, bg.modifiers);
+      const final = getFinalStats(draft.coreStats, getOriginModifiers(draft.backgroundId, draft.hometownId));
 
       statsGrid.innerHTML = STAT_KEYS.map(key => {
         const core = draft.coreStats[key];
@@ -263,6 +288,7 @@ export async function showCharacterCreation(slotIndex) {
       renderSwatches(skinSwatches, skinTones, draft.appearance.skinToneId, 'skin');
       renderSwatches(hairSwatches, hairColors, draft.appearance.hairColorId, 'hair');
       renderBackgrounds();
+      renderHometowns();
       renderStats();
       renderOutfits();
       preview.update(draft);
@@ -335,6 +361,12 @@ export async function showCharacterCreation(slotIndex) {
       refreshUI();
     });
 
+    hometownList.addEventListener('change', (e) => {
+      if (e.target.name !== 'hometown') return;
+      draft.hometownId = e.target.value;
+      refreshUI();
+    });
+
     overlay.querySelector('#btn-roll-stats').addEventListener('click', () => {
       draft.coreStats = rollCoreStats();
       freePoints = 0;
@@ -390,7 +422,8 @@ export async function showCharacterCreation(slotIndex) {
         {
           mode: modeConfig.mode,
           difficulty: modeConfig.difficulty,
-          perkStat: modeConfig.perkStat
+          perkStat: modeConfig.perkStat,
+          hometownId: draft.hometownId
         }
       );
       cleanup(character);

@@ -37,6 +37,10 @@ export function createInitialCampaign(overrides = {}) {
     lessons: {},
     /** One-time tutorial briefings already shown: { [key]: true } */
     briefed: {},
+    /** Current illness or injury: { id, daysLeft, treated } (see ailments.js) */
+    ailment: null,
+    /** Day id of the last morning sick call, so reloads don't re-roll it. */
+    ailmentCheckedDay: null,
     ...overrides
   };
 }
@@ -124,6 +128,14 @@ export function consumeRecycleToken(character) {
   };
 }
 
+/** Small readiness nudge outside a graded activity (e.g. a D.I. stopping you on the depot). */
+export function adjustReadiness(character, delta) {
+  const characterWithCampaign = ensureCampaign(character);
+  const campaign = { ...characterWithCampaign.campaign };
+  campaign.readiness = Math.max(0, Math.min(100, campaign.readiness + delta));
+  return { ...characterWithCampaign, campaign };
+}
+
 /** Story mode heat exhaustion: readiness penalty and partial refill. */
 export function applyHeatExhaustionPenalty(character) {
   const characterWithCampaign = ensureCampaign(character);
@@ -153,8 +165,10 @@ export function markIncentiveTrainingUsed(character, dayId) {
  * @param {number} score
  */
 export function scoreToGrade(score) {
-  if (score >= 0.85) return 'honor';
-  if (score >= 0.5) return 'passing';
+  // Tolerance for floating-point sums that land just under a cutoff (0.49999999999999994).
+  const EPSILON = 1e-9;
+  if (score >= 0.85 - EPSILON) return 'honor';
+  if (score >= 0.5 - EPSILON) return 'passing';
   return 'unsat';
 }
 

@@ -1,5 +1,6 @@
 import backgrounds from './backgrounds.json';
-import { createBaseStats, applyBackgroundModifiers, getFinalStats } from './stats.js';
+import hometowns from './hometowns.json';
+import { STAT_KEYS, createBaseStats, applyBackgroundModifiers, getFinalStats } from './stats.js';
 import { createDefaultAppearance, SCHEMA_VERSION } from './appearance.js';
 import { createInitialCampaign } from '../campaign/campaignState.js';
 import { applyPerksToCharacter } from '../campaign/metaProgress.js';
@@ -12,9 +13,30 @@ export function getAllBackgrounds() {
   return backgrounds;
 }
 
-export function previewStatsForBackground(backgroundId, coreStats = null) {
-  const background = getBackgroundById(backgroundId);
-  return getFinalStats(coreStats ?? createBaseStats(), background.modifiers);
+export function getAllHometowns() {
+  return hometowns;
+}
+
+/** Null for saves made before hometowns existed. */
+export function getHometownById(id) {
+  return hometowns.find(h => h.id === id) ?? null;
+}
+
+export function getCharacterHometown(character) {
+  return getHometownById(character?.hometownId);
+}
+
+/** Background + hometown stat modifiers, summed per stat. */
+export function getOriginModifiers(backgroundId, hometownId) {
+  const bg = getBackgroundById(backgroundId).modifiers ?? {};
+  const home = getHometownById(hometownId)?.modifiers ?? {};
+  const total = {};
+  for (const key of STAT_KEYS) total[key] = (bg[key] ?? 0) + (home[key] ?? 0);
+  return total;
+}
+
+export function previewStatsForBackground(backgroundId, coreStats = null, hometownId = null) {
+  return getFinalStats(coreStats ?? createBaseStats(), getOriginModifiers(backgroundId, hometownId));
 }
 
 /**
@@ -23,12 +45,13 @@ export function previewStatsForBackground(backgroundId, coreStats = null) {
  * @param {object} appearance
  * @param {number} slotIndex
  * @param {object} [coreStats] - player-allocated stats before background modifiers
- * @param {{ mode?: string, difficulty?: string, perkStat?: string }} [options]
+ * @param {{ mode?: string, difficulty?: string, perkStat?: string, hometownId?: string }} [options]
  */
 export function createCharacter(name, backgroundId, appearance, slotIndex = 0, coreStats = null, options = {}) {
-  const { mode = 'campaign', difficulty = 'story', perkStat = null } = options;
+  const { mode = 'campaign', difficulty = 'story', perkStat = null, hometownId = null } = options;
   const background = getBackgroundById(backgroundId);
-  const stats = applyBackgroundModifiers(coreStats ?? createBaseStats(), background.modifiers);
+  const hometown = getHometownById(hometownId);
+  const stats = applyBackgroundModifiers(coreStats ?? createBaseStats(), getOriginModifiers(background.id, hometown?.id));
   const defaults = createDefaultAppearance();
 
   const campaignOverrides = mode === 'sandbox'
@@ -40,6 +63,7 @@ export function createCharacter(name, backgroundId, appearance, slotIndex = 0, c
     name: name.trim(),
     mode,
     backgroundId: background.id,
+    hometownId: hometown?.id ?? null,
     stats,
     appearance: {
       height: appearance?.height ?? defaults.height,
@@ -61,7 +85,7 @@ export function createCharacter(name, backgroundId, appearance, slotIndex = 0, c
   return character;
 }
 
-export function createDraftCharacter(backgroundId, appearanceOverrides = {}, coreStats = null) {
+export function createDraftCharacter(backgroundId, appearanceOverrides = {}, coreStats = null, hometownId = hometowns[0].id) {
   const background = getBackgroundById(backgroundId);
   const defaults = createDefaultAppearance();
   const baseCore = coreStats ?? createBaseStats();
@@ -70,8 +94,9 @@ export function createDraftCharacter(backgroundId, appearanceOverrides = {}, cor
     schemaVersion: SCHEMA_VERSION,
     name: '',
     backgroundId: background.id,
+    hometownId,
     coreStats: { ...baseCore },
-    stats: getFinalStats(baseCore, background.modifiers),
+    stats: getFinalStats(baseCore, getOriginModifiers(background.id, hometownId)),
     appearance: {
       ...defaults,
       civilianOutfitId: background.defaultOutfitId ?? defaults.civilianOutfitId,

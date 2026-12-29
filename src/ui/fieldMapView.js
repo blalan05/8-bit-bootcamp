@@ -74,7 +74,7 @@ function objectColor(obj) {
   return SPRITE_COLORS[obj.spriteId] ?? TYPE_COLORS[obj.type] ?? '#888888';
 }
 
-function prettyMapName(name) {
+export function prettyMapName(name) {
   return MAP_TITLES[name] ?? name.charAt(0).toUpperCase() + name.slice(1);
 }
 

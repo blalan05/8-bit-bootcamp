@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { createRecruitSprite, applyAppearanceToSprite } from '../character/appearance.js';
 import { BASE_STAT, dexterityToWalkSpeedMultiplier } from '../character/stats.js';
 import { ISO_YAW } from '../art/assetLoader.js';
+import { getAilmentWalkMultiplier } from '../campaign/ailments.js';
 
 /** Base world units per second at average dexterity (10) */
 const BASE_WALK_SPEED = 14;/** Stop moving when within this distance of the target */
@@ -46,7 +47,7 @@ export class Player extends THREE.Group {
 
   getWalkSpeed() {
     const dex = this.character?.stats?.dexterity ?? BASE_STAT;
-    return BASE_WALK_SPEED * dexterityToWalkSpeedMultiplier(dex);
+    return BASE_WALK_SPEED * dexterityToWalkSpeedMultiplier(dex) * getAilmentWalkMultiplier(this.character);
   }
 
   /**
@@ -111,7 +112,11 @@ export class Player extends THREE.Group {
     if (intersects.length > 0) {
       const { x, z } = intersects[0].point;
       this.walkTo(x, z);
+      return;
     }
+    // Clicked past the edge of the map: walk to the nearest point inside it.
+    const ground = this.raycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), new THREE.Vector3());
+    if (ground) this.walkTo(ground.x, ground.z);
   }
 
   dispose() {

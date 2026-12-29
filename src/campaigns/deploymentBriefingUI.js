@@ -50,7 +50,7 @@ export function showDeploymentBriefing(character, campaign) {
       actionsEl.querySelector('#briefing-deploy').addEventListener('click', () => {
         cleanup({
           ...character,
-          campaign: createInitialCampaign({ campaignId: campaign.id })
+          campaign: createInitialCampaign({ ...(character.campaign ?? {}), campaignId: campaign.id })
         });
       }, { once: true });
 

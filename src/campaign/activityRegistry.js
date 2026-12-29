@@ -4,7 +4,7 @@ import { runCoreValues } from './activities/coreValues/coreValuesTest.js';
 import { runIst } from './activities/ist/istTest.js';
 import {
   runSteadyAim, runPaceRunner, runFieldStrip, runSwimStrokes,
-  runGearShed, runLogTeamLift, runObstacleRun
+  runGearShed, runLogTeamLift, runObstacleCourse, runObstacleRun
 } from './activities/games/phaseAGames.js';
 import {
   runLandNav, runBuddyAid, runMcmapSpar, runPugilDuel, runBayonetCourse,
@@ -48,162 +48,169 @@ import {
   runSectorsOfFire, runBoundingOverwatch, runHeadCount, runSquadAttack, runSetDefense, runBriefTheSquad
 } from './activities/games/rankDutyGames.js';
 
-/** @type {Record<string, { title: string, subtitle: string, intro: string, run: Function }>} */
+/** @type {Record<string, { title: string, subtitle: string, intro: string, beginLabel?: string, run: Function }>} */
 export const ACTIVITY_REGISTRY = {
   drillCadence: {
     title: 'Close Order Drill',
     subtitle: 'Parade Deck — on the cadence',
-    intro: 'Press the lit key on the command of execution. <strong>A</strong> Left Face · <strong>D</strong> Right Face · <strong>W</strong> Forward March · <strong>S</strong> Halt',
+    intro: 'Stand fast on the preparatory command; execute on the <strong>next step</strong> after the command of execution. At the halt: <strong>W</strong> Forward March · <strong>A</strong> Left Face · <strong>D</strong> Right Face · <strong>S</strong> About Face. On the march: <strong>J</strong> Column Left · <strong>L</strong> Column Right · <strong>I</strong> To the Rear · <strong>K</strong> Halt.',
     run: runDrillCadence
   },
   coreValues: {
     title: 'Core Values Class',
     subtitle: 'Lecture Hall — know the code',
-    intro: 'Match each leadership trait to its definition.',
+    intro: 'Know the code: define the leadership traits, name a trait from its definition, and name the Core Values. Every answer sounds official, so you have to actually know it.',
     run: runCoreValues
   },
   ist: {
     title: 'Initial Strength Test',
     subtitle: 'Pull-up Bars — counted reps',
     intro: 'Press <strong>I</strong> to pull, <strong>L</strong> at chin-over-bar, <strong>K</strong> at full hang.',
+    beginLabel: 'Get on the bar',
     run: runIst
   },
   steadyAim: {
     title: 'Snapping In',
-    subtitle: 'Rifle Range — steady aim',
-    intro: 'Hold <strong>Space</strong> to steady your breath. Press <strong>L</strong> to fire when the reticle aligns with the ring.',
+    subtitle: 'Rifle Range — BRASS dry fire',
+    intro: 'Dry fire with the PMI calling every shot. <strong>W A S D</strong> to centre the front sight post in the rear sight, <strong>hold Space</strong> at the natural pause of your breath (green) to steady the front sight post, then <strong>hold L</strong> to squeeze until the shot breaks with the post in the black. Let go of L early and you jerk the shot.',
     run: runSteadyAim
   },
   paceRunner: {
     title: 'PFT Baseline',
-    subtitle: '400m track — pace run',
-    intro: '<strong>A</strong> left stride · <strong>D</strong> right stride — stay in step on the cadence.',
+    subtitle: 'Pull-ups · plank · 3-mile run',
+    intro: 'Pull-ups, plank, then the 3-mile run, scored like the real PFT (300 max). On the run, alternate <strong>A</strong> / <strong>D</strong>: your rhythm is your pace. Stay with the D.I. and save something for the final kick.',
     run: runPaceRunner
   },
   fieldStrip: {
     title: 'Weapons Maintenance',
-    subtitle: 'Armoury — field strip',
-    intro: 'Click rifle parts in the correct disassembly order before time runs out.',
+    subtitle: 'Armoury — M16A4 field strip',
+    intro: 'Clear, field strip, reassemble and functions check your M16A4 on the mat. <strong>A</strong> / <strong>D</strong> select a part (or click it), <strong>Space</strong> to work it. Wrong part costs time; touching a takedown pin before the weapon is cleared is a safety violation.',
     run: runFieldStrip
   },
   swimStrokes: {
     title: 'Swim Qualification',
-    subtitle: 'Pool — stroke rhythm',
-    intro: '<strong>L</strong> to stroke · <strong>I</strong> to breathe (head up) · <strong>W</strong> to push off the wall.',
+    subtitle: 'Pool — tower, 50 m swim, tread water',
+    intro: 'Three events in utilities. <strong>Tower:</strong> hold <strong>Space</strong> to take the abandon-ship position, <strong>D</strong> to step off on "GO!", and keep holding until you are under. <strong>Swim 50 m:</strong> pull with <strong>J</strong>/<strong>L</strong> (left/right arm), alternating at a steady rhythm. Rushing splashes and slows you. Your air runs down face-down: breathe with <strong>I</strong> just after a right-arm pull. Flip turn with <strong>W</strong> over the T at the far end. <strong>Tread water:</strong> hands and feet. Hold <strong>Space</strong> to scull and tap <strong>A</strong>/<strong>D</strong> for easy kicks to keep your mouth above the surface.',
     run: runSwimStrokes
   },
   gearShed: {
     title: 'Gear Shed',
-    subtitle: 'Pool — underwater shed',
-    intro: 'Shed gear in the prompted order: <strong>I</strong> helmet · <strong>J</strong> flak · <strong>L</strong> belt · <strong>K</strong> boots and trousers · <strong>W</strong> surface.',
+    subtitle: 'Pool — deep end, one breath',
+    intro: 'Go under in helmet, pack, flak and rifle. Shed the gear on one breath and surface with your rifle. <strong>Helmet:</strong> <strong>I</strong> reach the chinstrap, hold <strong>Space</strong> to unbuckle, <strong>I</strong> push it off. <strong>Pack:</strong> <strong>J</strong>/<strong>L</strong> pop the straps (pack before flak). <strong>Flak:</strong> <strong>K</strong> reach the Velcro, hold <strong>Space</strong> to rip it, <strong>K</strong> shrug it off. <strong>Surface:</strong> hold <strong>Space</strong> to grip the rifle and kick up with <strong>W</strong>. Calm is fast: rushing burns air.',
     run: runGearShed
   },
   logTeamLift: {
     title: 'Log Drills',
-    subtitle: 'Logs — team sync lift',
-    intro: 'Press <strong>Space</strong> when all four teammate markers align in the green zone.',
+    subtitle: 'Logs — five recruits, one log',
+    intro: 'You are on the front end of the log. The D.I. calls the movement, the team counts the reps: move on the count. <strong>I</strong> lifts, <strong>K</strong> lowers (log up, right shoulder, overhead press, curls). Squats: <strong>S</strong> down, <strong>W</strong> up. Off-beat moves tilt the log; too much and it drops. When a teammate lags, <strong>Space</strong> sounds off and pulls the team back in step.',
     run: runLogTeamLift
+  },
+  obstacleCourse: {
+    title: 'Obstacle Course',
+    subtitle: 'Obstacle Course — run the lane on your own',
+    intro: 'Your recruit runs on his own. At each obstacle a key box appears: press that key when it turns <strong>green</strong>. At the wire, the high wall and the rope, alternate the two keys shown to get through.',
+    run: runObstacleCourse
   },
   obstacleRun: {
     title: 'Fire Team Course',
-    subtitle: 'Obstacle Course — QTE run',
-    intro: '<strong>W</strong> vault · <strong>S</strong> crawl · <strong>I</strong> climb · <strong>L</strong> swing · <strong>Enter</strong> finish.',
+    subtitle: 'Obstacle Course — the same lane, now as a fire team',
+    intro: 'The lane you ran alone, now with your fire team. Same green key boxes, plus the team: after the low wall, the wire and the high wall, turn and press <strong>Space</strong> on green to help the next man. At the high wall a buddy boosts you. The team is done when the last man crosses.',
     run: runObstacleRun
   },
   landNav: {
     title: 'Land Navigation',
-    subtitle: 'Trail loop — map reading',
-    intro: 'Given a bearing and pace count, choose the correct checkpoint for each leg.',
+    subtitle: 'Trail loop — azimuth and pace count',
+    intro: 'Walk a four-leg compass course through the woods: turn to each azimuth (A / D), walk it on your pace count (W), box around obstacles, and record the right stake code (Space). Three of four to pass.',
     run: runLandNav
   },
   buddyAid: {
     title: 'Buddy Aid',
-    subtitle: 'Medical — triage',
-    intro: 'Order first-aid steps correctly for each casualty: assess, breathing, bleeding, shock, evac.',
+    subtitle: 'Field — care under fire',
+    intro: 'Marines down under fire. Drag each one to cover (D), then read his wounds and treat them in MARCH order (1-5): tourniquet, airway, chest seal, pressure dressing, hypothermia wrap. Lose two and you fail.',
     run: runBuddyAid
   },
   mcmapSpar: {
     title: 'MCMAP Intro',
-    subtitle: 'MCMAP Pit — combos',
-    intro: 'Execute strike and block combos on command.',
+    subtitle: 'MCMAP Pit — Tan Belt',
+    intro: 'Tan Belt in the pit. <strong>Training period</strong> first: the instructor demonstrates each technique, then you rep it by the numbers and at combat speed until you have it: <strong>J</strong> jab, <strong>L</strong> cross, <strong>K</strong> hook, <strong>I</strong> uppercut, <strong>W</strong> high block, <strong>S</strong> low block, <strong>Space</strong> back breakfall. Then the <strong>graded drill</strong>: strikes on his call, combos, blocks (do not flinch at feints) and breakfalls. Dexterity sets your timing; strength is your power; what you learned adds snap.',
     run: runMcmapSpar
   },
   pugilDuel: {
     title: 'Pugil Sticks',
     subtitle: 'Thunderdown — duel',
-    intro: 'Read the opponent\'s tell. <strong>I</strong> high block · <strong>K</strong> low block · <strong>A</strong> dodge the feint.',
+    intro: 'Bouts with padded sticks: one head strike or two body strikes is a kill. Watch his stick and block on green (<strong>W</strong> high, <strong>S</strong> low), then hit him while he is open: <strong>J</strong> body thrust, <strong>I</strong> head strike.',
     run: runPugilDuel
   },
   bayonetCourse: {
     title: 'Bayonet Course',
-    subtitle: 'Drill Practice — thrust and slash',
-    intro: '<strong>I</strong> thrust · <strong>L</strong> slash · <strong>Enter</strong> finish — keep the rhythm down the lane.',
+    subtitle: 'Assault lane — fixed bayonets',
+    intro: 'Run the lane and kill every dummy with the right technique when its box turns green: <strong>J</strong> straight thrust · <strong>L</strong> slash · <strong>I</strong> butt stroke · <strong>K</strong> downward thrust · <strong>W</strong> over walls.',
     run: runBayonetCourse
   },
   knowledgeExam: {
     title: 'Knowledge Exam',
-    subtitle: 'Lecture Hall — General Orders',
-    intro: 'Complete each General Order with the correct missing phrase.',
+    subtitle: 'Lecture Hall — written exam',
+    intro: 'All 11 General Orders word for word, then recruit knowledge: rank, history, leadership, your rifle. <strong>1</strong>–<strong>4</strong> answer, every question timed. Pass mark 80 percent.',
     run: runKnowledgeExam
   },
   inspection: {
     title: 'Uniform Inspection',
-    subtitle: 'Barracks — spot discrepancies',
-    intro: 'Click every uniform error on the board before the D.I. finishes his walk.',
+    subtitle: 'Barracks — Battalion Commander\'s inspection',
+    intro: 'Square away your uniform in the mirror (<strong>W</strong> / <strong>S</strong> pick, <strong>Space</strong> fix), then stand fast: inspection arms, your rifle serial number, a knowledge question. Three gigs and you fail.',
     run: runInspection
   },
   rifleQual: {
     title: 'Table 1 Qualification',
-    subtitle: 'Rifle Range — wind and positions',
-    intro: 'Arrow keys adjust wind. Press <strong>L</strong> to fire at standing, kneeling, and prone.',
+    subtitle: 'Rifle Range — known distance course',
+    intro: '20 shots from 200, 300 and 500 yards. Read the range flag and click windage with <strong>Q</strong> / <strong>E</strong>, align with <strong>W A S D</strong>, hold <strong>Space</strong> at the pause, squeeze with <strong>L</strong>, <strong>R</strong> to reload in rapid fire. Expert 88, Marksman 76; below that you are unqualified.',
     run: runRifleQual
   },
   nightMove: {
     title: 'Night Infiltration',
-    subtitle: 'Drill Practice — quiet movement',
-    intro: 'Hold <strong>W</strong> to advance. Freeze when the flare pops — do not move.',
+    subtitle: 'Night infiltration course — wire, tracers and flares',
+    intro: 'Hold <strong>W</strong> to move, <strong>S</strong> to get lower, <strong>E</strong> to come up. Low crawl the wire, stay under the tracers, and freeze when the flare lights.',
     run: runNightMove
   },
   humpPrep: {
     title: 'Full Gear Hike',
-    subtitle: 'Trail loop — pace and leadership',
-    intro: 'Hold <strong>W</strong> to march. Press <strong>I</strong> to lift a falling teammate (costs stamina).',
+    subtitle: 'Trail loop — interval, water, feet and your buddy',
+    intro: 'Hold <strong>W</strong> to keep your interval, <strong>Q</strong> to drink. At the halts refill, fix your feet and rest. Carry a struggling buddy\'s rifle (<strong>I</strong>) before he falls out.',
     run: runHumpPrep
   },
   reactionCourse: {
     title: 'Reaction Course',
-    subtitle: 'Obstacle Course — team crossing',
-    intro: 'Sequence planks, ropes, and barrels to cross the gap in the correct order.',
+    subtitle: 'Fire team leader — plank puzzle',
+    intro: 'Lead your team and the ammo can across the red pit. Planks only fit between stumps exactly their length apart: <strong>W A S D</strong> walk, <strong>I J K L</strong> pick up or lay a plank, <strong>Space</strong> the can, <strong>Enter</strong> ask the squad.',
     run: runReactionCourse
   },
   crucibleDay: {
     title: 'Crucible: Day Events',
-    subtitle: 'Crucible Trail — day gauntlet',
-    intro: 'Marksmanship station under fatigue. Steady aim and execute.',
+    subtitle: 'Crucible Trail — Warrior Stations',
+    intro: 'Three Warrior Stations on one energy bar: an ammo can resupply under wire, a four-man casualty carry in step, and the team wall. One MRE between stations: eat it or share it.',
     run: runCrucibleDay
   },
   crucibleNight: {
     title: 'Crucible: Night Events',
-    subtitle: 'Crucible Trail — night movement',
-    intro: 'Freeze and move on command through the night course.',
+    subtitle: 'Crucible Trail — night movement in a squad file',
+    intro: 'Hold <strong>W</strong> to keep contact with the glow tape ahead. Pass every hand signal back: <strong>I</strong> freeze, <strong>K</strong> take a knee, <strong>J</strong> danger area, <strong>L</strong> move out. Tap <strong>Space</strong> to stay awake.',
     run: runCrucibleNight
   },
   reaperHike: {
     title: 'The Reaper',
-    subtitle: 'Crucible Trail — final hike',
-    intro: 'Hold <strong>W</strong> to hike. Stamina barely recovers. Finish to earn the title.',
+    subtitle: 'Crucible Trail — the last hill',
+    intro: 'Hold <strong>W</strong> to climb. <strong>S</strong> braces you on the flat shelves, and walks you back down the steep. On the last pitch, hold <strong>I</strong> to haul the recruit who stalls.',
     run: runReaperHike
   },
   warriorBreakfast: {
     title: 'Warrior Breakfast',
-    subtitle: 'Chow Hall — earned meal',
-    intro: 'Press <strong>L</strong> to grab the called item when it appears on the serving line.',
+    subtitle: 'Chow Hall — the meal nobody rushes',
+    intro: 'Hold <strong>Space</strong> to take a serving as the pans come by. At the table, tap <strong>Space</strong> slowly. <strong>W</strong> goes back for seconds once.',
     run: runWarriorBreakfast
   },
   gearTurnIn: {
     title: 'Gear Turn-In',
-    subtitle: 'Supply — inventory check',
-    intro: 'Match issued gear quantities against what is on the shelf.',
+    subtitle: 'Supply — sign for what you were issued',
+    intro: '<strong>A</strong> / <strong>D</strong> pick from the mixed bag. <strong>Space</strong> sets a piece on the counter. <strong>E</strong> takes it back. <strong>1</strong>-<strong>5</strong> picks any open line. <strong>W</strong> signs it. If the bag is short, sign what you have.',
     run: runGearTurnIn
   },
   finalDrill: {
@@ -335,7 +342,7 @@ export const ACTIVITY_REGISTRY = {
   processing: {
     title: 'Haircuts & Medical',
     subtitle: 'Medical — receiving pipeline',
-    intro: 'Complete each receiving station in order: haircut, hygiene, medical, dental, gear issue.',
+    intro: 'Five receiving stations, back to back. <strong>Drag</strong> the clippers until you are bald · grab the hygiene gear the D.I. calls · <strong>Space</strong> to inject on the mark · follow the dental tech · draw your gear.',
     run: runProcessing
   },
   blackFriday: {
@@ -347,7 +354,7 @@ export const ACTIVITY_REGISTRY = {
   dressDrill: {
     title: 'Dressing Drill',
     subtitle: 'Barracks — blouses ready, MOVE',
-    intro: 'The D.I. calls an article of clothing — click the correct gear before the countdown expires.',
+    intro: 'The D.I. calls each article in dressing order and counts down. <strong>Drag</strong> it onto the right spot on your body, then work it on (pull socks up, haul trousers up, thread the belt, button up, lace boots, square the cover) before <strong>ZERO</strong>, then freeze. He will make you <strong>UNDRESS</strong> and do it again, faster. EARS: "Open, sir!" EYEBALLS: "Click!"',
     run: runDressDrill
   },
   writeLetter: {
@@ -359,46 +366,46 @@ export const ACTIVITY_REGISTRY = {
     run: runWriteLetter
   },
   nightCleanup: {
-    title: 'Night Cleanup',
-    subtitle: 'Barracks — firewatch scrub',
-    intro: 'Hold <strong>L</strong> to scrub the quarterdeck. Release when you hear a creak.',
+    title: 'Fire Watch',
+    subtitle: 'Squad Bay — 0200 to 0300',
+    intro: 'You have the post. Walk the dark squad bay (<strong>A</strong>/<strong>D</strong>), shine your light on every rack (<strong>Space</strong>) and log the count. Scrub the scuffs off the deck (hold <strong>L</strong>) without waking anyone: let up when the noise climbs. Challenge anyone at the hatch (<strong>Space</strong>) and report properly. At 0255, wake your relief at the right rack (<strong>W</strong> top bunk, <strong>S</strong> bottom).',
     run: runNightCleanup
   },
   footlockerInspection: {
     title: 'Footlocker Inspection',
-    subtitle: 'Barracks — spot discrepancies',
-    intro: 'Click every footlocker error before the D.I. finishes his walk.',
+    subtitle: 'Barracks — square it away before the D.I. arrives',
+    intro: 'Study the standard display card, then square away your footlocker while the D.I. works down the squad bay. Move with <strong>A</strong>/<strong>D</strong>/<strong>W</strong>/<strong>S</strong> (or click), hold <strong>Space</strong> to fix an item (roll, fold, cap, shine, lock), <strong>J</strong> to pick up and swap an item that is out of place. When he reaches your rack, hands off: every discrepancy left gets called out.',
     run: runFootlockerInspection
   },
   highObstacle: {
     title: 'High Obstacle Course',
-    subtitle: 'Obstacle Course — climb',
-    intro: '<strong>J</strong> / <strong>L</strong> alternate grips · <strong>I</strong> pull up and mount.',
+    subtitle: 'Confidence Course — Stairway to Heaven and Slide for Life',
+    intro: 'Climb a 30 ft log ladder: <strong>J</strong> (left hand) and <strong>L</strong> (right hand) when the box turns <strong>green</strong> as your sway brings that hand to the rung. Wrong hand or too early and you slip a rung. <strong>I</strong> swings you over the top, <strong>K</strong> climbs down. Then cross the pool hand over hand on the Slide for Life: steady <strong>J</strong>/<strong>L</strong>, because rushing makes you sway into the water.',
     run: runHighObstacle
   },
   rappelTower: {
     title: 'Rappelling',
     subtitle: 'Rappell Course — controlled descent',
-    intro: 'Press <strong>K</strong> (brake hand) in the green band on each bounce down the tower.',
+    intro: 'Down the tower in bounces: <strong>Space</strong> kick out, <strong>K</strong> release the brake hand as you swing out, <strong>K</strong> brake before your feet hit the wall. Call "ON RAPPEL" and "OFF RAPPEL" with <strong>Space</strong>.',
     run: runRappelTower
   },
   gasChamber: {
     title: 'Gas Chamber',
-    subtitle: 'Gas Chamber — mask discipline',
-    intro: '<strong>Space</strong> hold breath · <strong>J</strong> clear mask · <strong>I</strong> controlled exhale.',
+    subtitle: 'Gas Chamber — don, clear and check in 9 seconds',
+    intro: 'Hold your breath (<strong>Space</strong>), seat the mask (<strong>E</strong>), straps (<strong>W</strong>), clear (<strong>C</strong>), check (<strong>K</strong>), breathe. Then break the seal, unmask and sound off before you walk out.',
     run: runGasChamber
   },
   mailCall: {
     title: 'Mail Call',
-    subtitle: 'Barracks — letters and packages',
-    intro: 'Packages and letters from home. Choose how you handle what arrives.',
+    subtitle: 'Barracks — names, then the box',
+    intro: '<strong>Space</strong> sounds off only on your name. Then <strong>A</strong> / <strong>D</strong> face a Marine, <strong>Space</strong> hands a cookie, <strong>W</strong> closes the box. The one with no letter gets two.',
     fieldIntro: 'Mail catches up with the unit. Choose how you handle what arrives.',
     run: runMailCall
   },
   fieldDay: {
     title: 'Field Day',
     subtitle: 'Barracks — white-glove clean',
-    intro: 'Click cleaning stations in the correct order before the D.I. inspects.',
+    intro: 'Run the squad bay from behind the recruit. He runs on his own and turns at each end. <strong>A</strong> and <strong>D</strong> change lanes. Green MOP is a mess. Green RINSE is a bucket. Red AVOID is a footlocker, a rack, or another recruit. Three gigs fails.',
     run: runFieldDay
   },
   shipOut: {

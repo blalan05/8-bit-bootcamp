@@ -59,16 +59,17 @@ let sessionEndCallback = null;
 /**
  * Dev only: `?play=<activityId>` loops one mini-game with a throwaway recruit and no saves.
  * Add `&campaign=<id>` to play it as that campaign's first day using the activity, and
- * `&rank=<pvt|pfc|lcpl|cpl|sgt>` to try rank perks.
+ * `&rank=<pvt|pfc|lcpl|cpl|sgt>` to try rank perks, and `&practice` for the free-time
+ * practice version (drillCadence, mcmapSpar).
  */
-async function playActivityDirect(activityId, campaignId, rankId) {
+async function playActivityDirect(activityId, campaignId, rankId, practice) {
   const [{ createDraftCharacter, createCharacter, getAllBackgrounds }, { runActivity }, { getActivity }, { getCampaignWeeks }] = await Promise.all([
     import('./character/createCharacter.js'),
     import('./campaign/runActivity.js'),
     import('./campaign/activityRegistry.js'),
     import('./campaigns/campaignRegistry.js')
   ]);
-  if (!getActivity(activityId)) {
+  if (activityId !== 'zero' && !getActivity(activityId)) {
     document.body.insertAdjacentHTML('beforeend', `<p class="recruiter-copy" style="padding:24px">Unknown activity "${activityId}".</p>`);
     return;
   }
@@ -76,7 +77,8 @@ async function playActivityDirect(activityId, campaignId, rankId) {
   const recruit = createCharacter('Dev Recruit', draft.backgroundId, draft.appearance, 0, draft.coreStats, {
     mode: 'sandbox',
     difficulty: 'story',
-    perkStat: null
+    perkStat: null,
+    hometownId: draft.hometownId
   });
   let dayMeta = {};
   if (rankId) {
@@ -88,6 +90,15 @@ async function playActivityDirect(activityId, campaignId, rankId) {
     const day = getCampaignWeeks(recruit).flatMap(w => w.days ?? []).find(d => d.activityId === activityId);
     if (day) dayMeta = { title: day.title, briefing: day.briefing, locationName: day.locationName, stats: day.stats };
   }
+  if (activityId === 'zero') {
+    const { runZeroEncounter } = await import('./campaign/zeroEncounter.js');
+    while (true) await runZeroEncounter(recruit, { locationName: 'the Chow Hall' });
+  }
+  if (practice) {
+    const { PRACTICE_SPOTS, runPractice } = await import('./campaign/practice.js');
+    const spot = PRACTICE_SPOTS.find(s => s.id === { drillCadence: 'drill', mcmapSpar: 'mcmap' }[activityId]);
+    if (spot) while (true) await runPractice(recruit, spot);
+  }
   while (true) {
     await runActivity(recruit, activityId, { ...dayMeta, dayId: `dev-${activityId}` });
   }
@@ -96,7 +107,7 @@ async function playActivityDirect(activityId, campaignId, rankId) {
 async function boot() {
   const params = import.meta.env.DEV ? new URLSearchParams(location.search) : null;
   const devActivity = params?.get('play');
-  if (devActivity) return playActivityDirect(devActivity, params.get('campaign'), params.get('rank'));
+  if (devActivity) return playActivityDirect(devActivity, params.get('campaign'), params.get('rank'), params.has('practice'));
 
   while (true) {
     const result = await showSlotSelect();
@@ -163,6 +174,7 @@ function endGameSession() {
   player?.dispose();
   player = null;
 
+  tileLoader?.clear();
   tileLoader = null;
   cameraRig?.dispose();
   cameraRig = null;
@@ -238,7 +250,10 @@ function startGame(character) {
   scene.add(mapContainer);
 
   const campaignDef = getCampaignForCharacter(character);
-  const mapName = getCampaignMapName(character);
+  const sandboxMap = isSandbox(character) ? character.campaign.sandboxMap : null;
+  const mapName = campaignDef.theaters?.some(t => t.mapName === sandboxMap)
+    ? sandboxMap
+    : getCampaignMapName(character);
 
   const mapDef = mapsConfig.maps?.find(m => m.name === mapName);
   const bounds = {
@@ -253,10 +268,7 @@ function startGame(character) {
   const startZ = bounds.height / 2;
   player.position.set(startX, 0, startZ);
 
-  tileLoader = new TileLoader(mapsConfig, mapContainer, {
-    positionGetter: () => ({ x: player.position.x, z: player.position.z }),
-    unloadDistance: 3
-  });
+  tileLoader = new TileLoader(mapsConfig, mapContainer);
   tileLoader.setMap(mapName);
 
   const parsedMap = tileLoader.getParsedMap();
@@ -289,7 +301,9 @@ function startGame(character) {
       slotIndex,
       player,
       parsedMap,
-      recruitHUD
+      recruitHUD,
+      mapName,
+      onMapChange: reloadMap
     });
   } else {
     gameController = new CampaignController({
@@ -367,7 +381,6 @@ function animate() {
   player.update(dt);
   hydrationSystem?.update(dt);
   gameController?.updateProximity();
-  tileLoader.update();
   exploration?.update();
   cameraRig.update(dt);
   questIndicator.update();

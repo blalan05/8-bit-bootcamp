@@ -41,15 +41,22 @@ export async function runWeaponsCold(container, character) {
   return buildActivityResult(r.score, ['dexterity', 'intelligence'], r);
 }
 
+const CONVOY_LIMIT_MS = 60000;
+const CONVOY_DRAIN = 0.00102; // per 16 ms: the full march costs 0.85 stamina, enough spare for one lift
+const CONVOY_RECOVER = 0.0008; // per 16 ms while resting: 0.05 per second
+const CONVOY_LIFT_COST = 0.12;
+const CONVOY_RESUME = 0.2;
+
 export async function runConvoyEscort(container, character) {
   return new Promise(resolve => {
     const ui = mountGame(container, {
       title: 'Fighting Withdrawal',
-      hint: 'Hold W to advance · release on flare · I (arms up) to lift a straggler'
+      hint: 'Hold W to advance · release on flare or to rest · I (arms up) to lift a straggler'
     });
     let progress = 0;
     let stamina = 1;
     let marching = false;
+    let winded = false;
     let flareActive = false;
     let stragglerNeeded = false;
     let ldrBonus = 0;
@@ -58,15 +65,27 @@ export async function runConvoyEscort(container, character) {
     const fill = ui.main.querySelector('#mg-hike-fill');
 
     const loop = createLoop({
-      onTick: (_, __, dt) => {
+      onTick: (_, elapsed, dt) => {
         if (marching && !flareActive) {
           progress += 0.12 * (dt / 16);
-          stamina -= 0.0012 * (dt / 16);
+          stamina -= CONVOY_DRAIN * (dt / 16);
           fill.style.width = `${Math.min(100, progress)}%`;
-          setMeter(ui, stamina);
+        } else if (!flareActive) {
+          stamina = Math.min(1, stamina + CONVOY_RECOVER * (dt / 16));
         }
-        if (stamina <= 0) { stamina = 0; marching = false; }
+        if (stamina <= 0) {
+          stamina = 0;
+          marching = false;
+          winded = true;
+          ui.hint.textContent = 'Out of breath. Catch it, then hold W again.';
+        } else if (winded && stamina >= CONVOY_RESUME) {
+          winded = false;
+          if (!flareActive) ui.hint.textContent = 'Breath caught. Hold W to advance.';
+        }
+        setMeter(ui, stamina);
+        if (ui.progress) ui.progress.textContent = `${Math.max(0, Math.ceil((CONVOY_LIMIT_MS - elapsed) / 1000))} s left`;
         if (progress >= 100) finish();
+        else if (elapsed >= CONVOY_LIMIT_MS) finish(true);
       }
     });
 
@@ -90,10 +109,10 @@ export async function runConvoyEscort(container, character) {
     }, 6000);
 
     const unbind = bindKeys(['KeyW', 'KeyI'], (code) => {
-      if (code === 'KeyW' && stamina > 0 && !flareActive) marching = true;
+      if (code === 'KeyW' && stamina > 0 && !winded && !flareActive) marching = true;
       if (code === 'KeyI' && stragglerNeeded) {
         stragglerNeeded = false;
-        stamina -= 0.12;
+        stamina -= CONVOY_LIFT_COST;
         ldrBonus += 1;
         ui.hint.textContent = 'Good leadership. Keep the column moving.';
       }
@@ -101,13 +120,15 @@ export async function runConvoyEscort(container, character) {
     const onKeyUp = (e) => { if (e.code === 'KeyW') marching = false; };
     window.addEventListener('keyup', onKeyUp);
 
-    function finish() {
+    function finish(timedOut = false) {
       clearInterval(flareTimer);
       clearInterval(stragglerTimer);
       loop.stop();
       unbind();
       window.removeEventListener('keyup', onKeyUp);
-      const score = Math.min(1, 0.75 + ldrBonus * 0.08);
+      const score = timedOut
+        ? Math.min(0.45, 0.35 * (progress / 100) + ldrBonus * 0.04)
+        : Math.min(1, 0.75 + ldrBonus * 0.08);
       ui.dispose();
       resolve(buildActivityResult(score, ['endurance', 'leadership'], { progress, ldrBonus }));
     }

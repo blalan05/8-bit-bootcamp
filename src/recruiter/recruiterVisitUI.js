@@ -151,7 +151,7 @@ export function showRecruiterVisit(character) {
       overlay.querySelector('#btn-begin-pullups').addEventListener('click', async () => {
         panelEl.classList.add('recruiter-panel--pullup');
         titleEl.textContent = 'Pull-Up Test';
-        subtitleEl.textContent = 'F: pull · J: chin over bar · K: full hang';
+        subtitleEl.textContent = 'I: pull · L: chin over bar · K: full hang';
         setActions('');
         bodyEl.innerHTML = '';
         const pullupScene = new PullupScene(bodyEl, updatedCharacter);

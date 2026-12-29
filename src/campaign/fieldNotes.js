@@ -72,6 +72,10 @@ export const FIELD_NOTES = {
     topic: 'Log Drills',
     text: 'A log only goes up when every Marine on it lifts together. If one quits, the rest carry the weight.'
   },
+  obstacleCourse: {
+    topic: 'Obstacle Course',
+    text: 'Every recruit runs the course alone first. Once you can clear every obstacle yourself, you can help the Marine behind you.'
+  },
   obstacleRun: {
     topic: 'The Fire Team',
     text: 'Four Marines: a team leader, an automatic rifleman, an assistant automatic rifleman, and a rifleman. Three fire teams make a squad.'
@@ -130,7 +134,7 @@ export const FIELD_NOTES = {
   },
   buddyAid: {
     topic: 'Buddy Aid',
-    text: 'Check the casualty, then treat what will kill them first. Stop massive bleeding, keep them breathing, guard against shock, and call for evacuation early.'
+    text: 'Under fire, the best medicine is fire superiority and cover. Then MARCH: Massive bleeding (tourniquet high and tight), Airway, Respiration (seal a sucking chest wound), Circulation, Hypothermia. Note the tourniquet time.'
   },
   nightMove: {
     topic: 'Light Discipline',
