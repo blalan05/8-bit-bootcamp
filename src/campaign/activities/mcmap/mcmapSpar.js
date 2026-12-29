@@ -402,6 +402,15 @@ export function runMcmapSpar(container, character, { practice = false } = {}) {
       menu.querySelectorAll('[data-pick]').forEach(b => b.classList.toggle('mcmap-pick--on', b.dataset.pick === mode));
       setCounter();
       if (phase === 'idle') nextBeat();
+      else if (beat && !(phase === 'demo' && beat.tech === mode)) {
+        // Abandon the rep in progress so it cannot count toward the new selection
+        Object.assign(fall, { k: 0, slap: 0 });
+        Object.assign(anim, { strike: null, block: null, recoil: 0, pop: 0, star: 0 });
+        say.ms = 0;
+        beat = null;
+        setMeter(ui, 0);
+        nextBeat();
+      }
     }
 
     function nextBeat() {

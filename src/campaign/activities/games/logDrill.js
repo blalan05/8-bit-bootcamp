@@ -163,7 +163,8 @@ export function runLogTeamLift(container, character) {
     const strT = statT(['strength']);
     const leadT = statT(['leadership']);
     const beatCost = 0.024 * (1.3 - 0.6 * strT);
-    const maxCalls = 2 + Math.round(2 * leadT);
+    // Always at least one sound-off per scripted lag
+    const maxCalls = Math.max(buildScript(false).lags.length, 2 + Math.round(2 * leadT));
     const you = recruitColors(character);
     const team = TEAM_COLORS.map((c, i) => (i === 0 ? you : { skin: c[0], hair: c[1] }));
 

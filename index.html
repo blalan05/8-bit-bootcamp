@@ -1999,6 +1999,14 @@
       }
       .mg-pad-cluster--left { left: calc(var(--pad-edge) + var(--pad-safe-l)); }
       .mg-pad-cluster--right { right: calc(var(--pad-edge) + var(--pad-safe-r)); }
+      .mg-pad-grid {
+        position: absolute;
+        right: calc(var(--pad-edge) + var(--pad-safe-r));
+        bottom: calc(var(--pad-edge) + var(--pad-safe-b));
+        display: grid;
+        grid-template-columns: repeat(var(--pad-grid-cols, 3), var(--pad-btn));
+        gap: var(--pad-gap);
+      }
       .mg-pad-center {
         position: absolute;
         left: 50%;
@@ -2500,6 +2508,16 @@
         justify-content: center;
       }
       .sandbox-activity-btns .activity-prompt-btn { font-size: 0.45rem; }
+      .sandbox-travel-btn {
+        position: fixed;
+        right: calc(12px + env(safe-area-inset-right, 0px));
+        bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+        z-index: 9997;
+      }
+      .sandbox-travel-btn[hidden] { display: none; }
+      @media (max-width: 1100px) {
+        body:has(.sandbox-travel-btn) .sandbox-prompt { bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
+      }
       .mg-countdown {
         font-family: var(--pixel-font);
         font-size: 1.2rem;

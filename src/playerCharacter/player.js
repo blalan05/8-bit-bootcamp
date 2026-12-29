@@ -112,7 +112,11 @@ export class Player extends THREE.Group {
     if (intersects.length > 0) {
       const { x, z } = intersects[0].point;
       this.walkTo(x, z);
+      return;
     }
+    // Clicked past the edge of the map: walk to the nearest point inside it.
+    const ground = this.raycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), new THREE.Vector3());
+    if (ground) this.walkTo(ground.x, ground.z);
   }
 
   dispose() {

@@ -174,6 +174,7 @@ function endGameSession() {
   player?.dispose();
   player = null;
 
+  tileLoader?.clear();
   tileLoader = null;
   cameraRig?.dispose();
   cameraRig = null;
@@ -249,7 +250,10 @@ function startGame(character) {
   scene.add(mapContainer);
 
   const campaignDef = getCampaignForCharacter(character);
-  const mapName = getCampaignMapName(character);
+  const sandboxMap = isSandbox(character) ? character.campaign.sandboxMap : null;
+  const mapName = campaignDef.theaters?.some(t => t.mapName === sandboxMap)
+    ? sandboxMap
+    : getCampaignMapName(character);
 
   const mapDef = mapsConfig.maps?.find(m => m.name === mapName);
   const bounds = {
@@ -264,10 +268,7 @@ function startGame(character) {
   const startZ = bounds.height / 2;
   player.position.set(startX, 0, startZ);
 
-  tileLoader = new TileLoader(mapsConfig, mapContainer, {
-    positionGetter: () => ({ x: player.position.x, z: player.position.z }),
-    unloadDistance: 3
-  });
+  tileLoader = new TileLoader(mapsConfig, mapContainer);
   tileLoader.setMap(mapName);
 
   const parsedMap = tileLoader.getParsedMap();
@@ -300,7 +301,9 @@ function startGame(character) {
       slotIndex,
       player,
       parsedMap,
-      recruitHUD
+      recruitHUD,
+      mapName,
+      onMapChange: reloadMap
     });
   } else {
     gameController = new CampaignController({
@@ -378,7 +381,6 @@ function animate() {
   player.update(dt);
   hydrationSystem?.update(dt);
   gameController?.updateProximity();
-  tileLoader.update();
   exploration?.update();
   cameraRig.update(dt);
   questIndicator.update();

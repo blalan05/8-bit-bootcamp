@@ -126,7 +126,7 @@ export function runKnowledgeExam(container, character) {
     });
     const { stage, status } = mountStage(ui);
     status.classList.add('mg-exam-q');
-    const undeclare = declarePadKeys(KEYS);
+    const undeclare = declarePadKeys(['Space']); // answers are tappable buttons
     const g = stage.ctx;
     ui.main.insertAdjacentHTML('beforeend', '<div class="mg-exam-answers"></div><div class="mg-reply-row"></div>');
     const answersEl = ui.main.querySelector('.mg-exam-answers');
@@ -430,9 +430,11 @@ export function runKnowledgeExam(container, character) {
       const pct = R.max ? R.earned / R.max : 0;
       const passed = pct >= PASS_MARK;
       const score = passed ? 0.5 + (pct - PASS_MARK) / (1 - PASS_MARK) * 0.5 : pct * 0.55;
+      // A failed exam rounds down so it never displays the pass mark
+      const shownPct = passed ? Math.round(pct * 100) : Math.min(Math.floor(pct * 100 + 1e-9), Math.round(PASS_MARK * 100) - 1);
       if (ui.progress) ui.progress.textContent = `${R.correct} right · ${R.questions.length - R.correct} wrong · ${passed ? 'PASSED' : 'FAILED'}`;
       setMeter(ui, 1);
-      setStatus(`${passed ? 'PASSED' : '<span style="color:#ff6b6b">FAILED</span>'} · ${Math.round(pct * 100)} percent (pass 80) · ${R.correct} of ${R.questions.length} correct${R.timeouts ? ` · ${R.timeouts} out of time` : ''}`);
+      setStatus(`${passed ? 'PASSED' : '<span style="color:#ff6b6b">FAILED</span>'} · ${shownPct} percent (pass 80) · ${R.correct} of ${R.questions.length} correct${R.timeouts ? ` · ${R.timeouts} out of time` : ''}`);
       speakDi(passed ? 'YOU PASSED. BARELY HUMAN.' : 'FAILED! YOU WILL STUDY!', 1800);
       setTimeout(() => {
         loop.stop();
@@ -440,7 +442,7 @@ export function runKnowledgeExam(container, character) {
         undeclare();
         ui.dispose();
         resolve(buildActivityResult(score, ['intelligence'], {
-          percent: Math.round(pct * 100), passed, correct: R.correct, total: R.questions.length,
+          percent: shownPct, passed, correct: R.correct, total: R.questions.length,
           timeouts: R.timeouts, orders: R.ordersCorrect, score
         }));
       }, 2200);

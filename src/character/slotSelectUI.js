@@ -4,6 +4,7 @@ import { getMeta } from '../campaign/metaProgress.js';
 import { showLocker } from '../campaign/lockerUI.js';
 import { getCampaignForCharacter } from '../campaigns/campaignRegistry.js';
 import { rankedName } from '../campaign/rank.js';
+import { escapeHtml } from '../ui/html.js';
 
 function createConfirmDialog(message, { confirmLabel = 'Confirm', cancelLabel = 'Cancel' } = {}) {
   return new Promise(resolve => {
@@ -88,6 +89,7 @@ function campaignProgress(character) {
 export function showSlotSelect() {
   return new Promise(resolve => {
     let focusedSlot = 0;
+    let dialogOpen = false;
 
     const overlay = document.createElement('div');
     overlay.className = 'menu-overlay';
@@ -130,7 +132,7 @@ export function showSlotSelect() {
           <div class="slot-row${selected}">
             <button type="button" class="slot-card slot-card--filled" data-slot="${i}" role="option">
               <span class="slot-label">Slot ${i + 1} ${modeBadge(char)} ${campaignBadge(char)}</span>
-              <span class="slot-name">${rankedName(char)}</span>
+              <span class="slot-name">${escapeHtml(rankedName(char))}</span>
               <span class="slot-meta">${progress} · ${bg.name}</span>
             </button>
             <button type="button" class="btn btn-danger slot-reset-btn" data-slot="${i}" aria-label="Reset save slot ${i + 1}">Reset</button>
@@ -157,10 +159,12 @@ export function showSlotSelect() {
     async function resetSlot(index) {
       const char = getAllSlots()[index];
       if (!char) return;
+      dialogOpen = true;
       const confirmed = await createConfirmDialog(
-        `Reset slot ${index + 1} and delete ${char.name}? This cannot be undone.`,
+        `Reset slot ${index + 1} and delete ${escapeHtml(char.name)}? This cannot be undone.`,
         { confirmLabel: 'Reset Save' }
       );
+      dialogOpen = false;
       if (confirmed) {
         deleteSlot(index);
         focusedSlot = index;
@@ -175,12 +179,19 @@ export function showSlotSelect() {
     }
 
     function onKey(e) {
+      if (dialogOpen) return;
       if (e.key === '1') focusSlot(0);
       if (e.key === '2') focusSlot(1);
       if (e.key === '3') focusSlot(2);
       if (e.key === 'ArrowUp') focusSlot(focusedSlot - 1);
       if (e.key === 'ArrowDown') focusSlot(focusedSlot + 1);
-      if (e.key === 'Enter') activateSlot(focusedSlot);
+      if (e.key === 'Enter') {
+        // Other buttons and links keep their native Enter behavior.
+        const control = document.activeElement?.closest('button, a');
+        if (control && !control.classList.contains('slot-card')) return;
+        e.preventDefault();
+        activateSlot(focusedSlot);
+      }
       if (e.key === 'Delete') resetSlot(focusedSlot);
     }
 
@@ -199,12 +210,14 @@ export function showSlotSelect() {
     });
 
     slotList.addEventListener('focusin', (e) => {
-      const card = e.target.closest('.slot-card');
+      const card = e.target.closest('[data-slot]');
       if (card) focusedSlot = Number(card.dataset.slot);
     });
 
     overlay.querySelector('#btn-locker').addEventListener('click', async () => {
+      dialogOpen = true;
       await showLocker();
+      dialogOpen = false;
       renderSlots();
     });
 

@@ -203,8 +203,8 @@ export const BOOTCAMP_WEEKS = [
     theme: 'Phase 3 — 54-hour culminating event',
     days: [
       { id: 'w10d1', title: 'Crucible: Day Events', briefing: 'Report to the Crucible Trail. Warrior Stations: ammo resupply, casualty evacuation and the team wall, on little food and less sleep.', locationName: 'Crucible Trail', activityId: 'crucibleDay', stats: ['endurance', 'strength'] },
-      { id: 'w10d2', title: 'Crucible: Night Events', briefing: 'Return to the Crucible Trail. Night movement and navigation under fatigue.', locationName: 'Crucible Trail', activityId: 'crucibleNight', stats: ['endurance', 'intelligence'] },
-      { id: 'w10d3', title: 'The Reaper', briefing: 'Final hike on the Crucible Trail. Finish strong — the title is earned here.', locationName: 'Crucible Trail', activityId: 'reaperHike', stats: ['endurance', 'leadership'] }
+      { id: 'w10d2', title: 'Crucible: Night Events', briefing: 'Return to the Crucible Trail. Night movement in a squad file: keep contact, pass the signals back, stay awake.', locationName: 'Crucible Trail', activityId: 'crucibleNight', stats: ['endurance', 'intelligence'] },
+      { id: 'w10d3', title: 'The Reaper', briefing: 'The last hill of the Crucible. Climb it, brace on the shelves, and do not leave anyone on the slope.', locationName: 'Crucible Trail', activityId: 'reaperHike', stats: ['endurance', 'leadership'] }
     ]
   },
   {
@@ -212,9 +212,9 @@ export const BOOTCAMP_WEEKS = [
     name: 'Warrior Week',
     theme: 'Phase 4 — Recovery, mail call, gear turn-in',
     days: [
-      { id: 'w11d1', title: 'Warrior Breakfast', briefing: 'Report to the Chow Hall. Grab what the line calls for — you earned this meal.', locationName: 'Chow Hall', activityId: 'warriorBreakfast', stats: ['endurance'] },
-      { id: 'w11d2', title: 'Mail Call', briefing: 'Report to the Barracks. Packages and letters from home — after the Crucible, they hit different.', locationName: 'Barracks', activityId: 'mailCall', stats: ['leadership'] },
-      { id: 'w11d3', title: 'Gear Turn-In', briefing: 'Report to Supply. Match issued gear counts and find every shortage.', locationName: 'Supply', activityId: 'gearTurnIn', stats: ['intelligence'] }
+      { id: 'w11d1', title: 'Warrior Breakfast', briefing: 'The chow hall after the Crucible. Fill a tray, then sit and eat. Nobody is rushing you.', locationName: 'Chow Hall', activityId: 'warriorBreakfast', stats: ['endurance'] },
+      { id: 'w11d2', title: 'Mail Call', briefing: 'Report to the Barracks. He calls names. Sound off on yours, then share what came from home.', locationName: 'Barracks', activityId: 'mailCall', stats: ['leadership'] },
+      { id: 'w11d3', title: 'Gear Turn-In', briefing: 'Report to Supply. The sheet is not in bag order. Put each line on the counter and sign it. If the bag is short, say so.', locationName: 'Supply', activityId: 'gearTurnIn', stats: ['intelligence'] }
     ]
   },
   {
@@ -222,7 +222,7 @@ export const BOOTCAMP_WEEKS = [
     name: 'Final Drill',
     theme: 'Phase 4 — Field day, parade prep, command inspection',
     days: [
-      { id: 'w12d1', title: 'Field Day', briefing: 'Report to the Barracks. Clean every station in order before the D.I. white-glove pass.', locationName: 'Barracks', activityId: 'fieldDay', stats: ['endurance', 'leadership'] },
+      { id: 'w12d1', title: 'Field Day', briefing: 'Report to the Barracks. Run the squad bay from behind the recruit. He runs on his own down three lanes and turns at each end. Green MOP marks a mess. Green RINSE marks a bucket. Red AVOID marks a footlocker, a rack, or another recruit. Clean the bay before the D.I. white-glove pass.', locationName: 'Barracks', activityId: 'fieldDay', stats: ['endurance', 'leadership'] },
       { id: 'w12d2', title: 'Final Drill Eval', briefing: 'Report to the Parade Deck. Execute the full command sequence from memory.', locationName: 'Parade Deck', activityId: 'finalDrill', stats: ['leadership'] },
       { id: 'w12d3', title: "Battalion Commander's Inspection", briefing: 'Report to the Company Office. Answer rapid-fire questions with composure.', locationName: 'Company Office', activityId: 'billetBoard', stats: ['leadership', 'intelligence'] }
     ],

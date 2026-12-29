@@ -24,8 +24,15 @@ const CAPS = {
 };
 const KEY_VALUES = { Space: ' ', Enter: 'Enter' };
 
-const capFor = code => CAPS[code] ?? code.replace(/^Key/, '');
-const keyFor = code => KEY_VALUES[code] ?? (code.startsWith('Key') ? code.slice(3).toLowerCase() : code);
+const FIXED_CODES = new Set([
+  ...LEFT_KEYS.flatMap(k => [k.code, k.arrow]), ...RIGHT_KEYS.map(k => k.code), ...CENTER_KEYS
+]);
+/** Any other declared letter or digit gets a button in a grid on the right. */
+const isExtraCode = code => !FIXED_CODES.has(code) && /^(Key[A-Z]|Digit\d)$/.test(code);
+
+const capFor = code => CAPS[code] ?? code.replace(/^(Key|Digit)/, '');
+const keyFor = code => KEY_VALUES[code]
+  ?? (code.startsWith('Key') ? code.slice(3).toLowerCase() : code.replace(/^Digit/, ''));
 
 /** code -> number of live declarations */
 const declared = new Map();
@@ -139,8 +146,8 @@ function render() {
   const show = sessions.size > 0 && isTouchPrimary();
   const active = activeCodes();
   const arrowMode = ARROW_CODES.some(c => active.has(c));
-  const anyActive = [...LEFT_KEYS.flatMap(k => [k.code, k.arrow]), ...RIGHT_KEYS.map(k => k.code), ...CENTER_KEYS]
-    .some(c => active.has(c));
+  const extras = [...active].filter(isExtraCode);
+  const anyActive = extras.length > 0 || [...FIXED_CODES].some(c => active.has(c));
 
   if (!show || !anyActive) {
     unmountPad();
@@ -149,7 +156,17 @@ function render() {
   mountPad();
 
   const leftActive = setCluster('left', LEFT_KEYS.map(k => ({ ...k, code: arrowMode ? k.arrow : k.code })), active);
-  const rightActive = setCluster('right', RIGHT_KEYS, active);
+  let rightActive = setCluster('right', RIGHT_KEYS, active);
+  // Digits first in order, then letters in declared order, sharing the right side with any IJKL keys.
+  const gridCodes = extras.length
+    ? [...extras.filter(c => c.startsWith('Digit')).sort(), ...extras.filter(c => c.startsWith('Key')),
+      ...RIGHT_KEYS.map(k => k.code).filter(c => active.has(c))]
+    : [];
+  setGrid(gridCodes);
+  if (gridCodes.length) {
+    padEl.querySelector('.mg-pad-cluster--right').hidden = true;
+    rightActive = true;
+  }
   let centerActive = false;
   padEl.querySelectorAll('.mg-pad-center [data-pad-key]').forEach(btn => {
     const on = active.has(btn.dataset.padKey);
@@ -189,6 +206,18 @@ function setCluster(side, keys, active) {
   return any;
 }
 
+function setGrid(codes) {
+  const grid = padEl.querySelector('.mg-pad-grid');
+  const signature = codes.join(',');
+  if (grid.dataset.codes !== signature) {
+    grid.querySelectorAll('[data-pad-key]').forEach(releaseButton);
+    grid.dataset.codes = signature;
+    grid.style.setProperty('--pad-grid-cols', codes.length === 4 ? 2 : Math.min(3, Math.max(1, codes.length)));
+    grid.innerHTML = codes.map(c => buttonHtml('grid', c)).join('');
+  }
+  grid.hidden = codes.length === 0;
+}
+
 function paintHighlights() {
   if (!padEl) return;
   padEl.querySelectorAll('[data-pad-key]').forEach(btn => {
@@ -211,7 +240,8 @@ function mountPad() {
   padEl.innerHTML = `
     <div class="mg-pad-cluster mg-pad-cluster--left">${LEFT_KEYS.map(k => buttonHtml(k.slot, k.code)).join('')}</div>
     <div class="mg-pad-center">${CENTER_KEYS.map(c => buttonHtml(c.toLowerCase(), c)).join('')}</div>
-    <div class="mg-pad-cluster mg-pad-cluster--right">${RIGHT_KEYS.map(k => buttonHtml(k.slot, k.code)).join('')}</div>`;
+    <div class="mg-pad-cluster mg-pad-cluster--right">${RIGHT_KEYS.map(k => buttonHtml(k.slot, k.code)).join('')}</div>
+    <div class="mg-pad-grid" hidden></div>`;
   padEl.addEventListener('pointerdown', onPointerDown);
   ['pointerup', 'pointercancel', 'pointerleave', 'lostpointercapture'].forEach(type =>
     padEl.addEventListener(type, onPointerEnd, true));

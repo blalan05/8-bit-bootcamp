@@ -713,7 +713,7 @@ export function runBuddyAid(container, character) {
       const lost = results.filter(r => r.dead).length;
       const avg = results.reduce((s, r) => s + r.score, 0) / results.length;
       const failed = lost >= 2;
-      const score = failed ? Math.min(avg, 0.3) : avg;
+      const score = failed ? Math.min(avg, 0.3) : Math.max(avg, 0.5);
       const errors = results.reduce((s, r) => s + r.errors, 0);
       const tqs = results.filter(r => r.tqMs !== null && !r.dead).map(r => `${(r.tqMs / 1000).toFixed(0)} s`);
       setStatus(`${failed ? '<span style="color:#ff6b6b">FAILED: two Marines lost</span>' : lost ? 'Passed: one Marine lost' : 'All three Marines saved'}`

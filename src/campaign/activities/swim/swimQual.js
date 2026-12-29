@@ -217,6 +217,8 @@ export function runSwimStrokes(container, character) {
       lastL = -9999;
       lastArm = null;
       breathTaken = true;
+      turnFaults = 0;
+      turned = false;
     }
 
     // ---------------------------------------------------------------- tower
@@ -450,7 +452,7 @@ export function runSwimStrokes(container, character) {
       const s = lane.s;
       if (turned || s.dir < 0 || s.mode !== 'swim') return;
       if (s.x < SWIM_LANE.FLIP_X - 22) {
-        turnFaults++;
+        if (phase === 'swim') turnFaults++;
         flashResult(ui, 'miss', 'NOT YET: FLIP OVER THE T');
         return;
       }
@@ -549,8 +551,9 @@ export function runSwimStrokes(container, character) {
       if (done || phase === 'brief') return;
       if (phase === 'practice') {
         const p = practice;
+        const [due, other] = lane.forwardArm() === 'near' ? ['L', 'J'] : ['J', 'L'];
         const hint = p.strokes < PRACTICE_STROKES
-          ? 'Pull <strong>J</strong>, <strong>L</strong>, <strong>J</strong>, <strong>L</strong>... Wait for each arm to finish before the next.'
+          ? `Pull <strong>${due}</strong>, <strong>${other}</strong>, <strong>${due}</strong>, <strong>${other}</strong>... Wait for each arm to finish before the next.`
           : 'Press <strong>L</strong>, then <strong>I</strong> while the sparkle shows at your mouth.';
         setStatus(`Practice: strokes ${Math.min(p.strokes, PRACTICE_STROKES)} / ${PRACTICE_STROKES} · breaths ${Math.min(p.breaths, PRACTICE_BREATHS)} / ${PRACTICE_BREATHS}<span class="mg-step-hint">${hint}</span>`);
         if (ui.progress) ui.progress.textContent = 'Instruction period · not scored';

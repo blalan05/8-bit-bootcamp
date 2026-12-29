@@ -53,7 +53,7 @@ function delegateResult(character) {
  * Run a campaign activity inside the shared overlay shell.
  * @param {object} character
  * @param {string} activityId
- * @param {{ title?: string, subtitle?: string, stats?: string[], dayId?: string, briefing?: string, locationName?: string }} dayMeta
+ * @param {{ title?: string, subtitle?: string, stats?: string[], dayId?: string, briefing?: string, locationName?: string, onResult?: (character: object) => void }} dayMeta
  * @returns {Promise<object>} updated character
  */
 export function runActivity(character, activityId, dayMeta = {}) {
@@ -155,6 +155,7 @@ export function runActivity(character, activityId, dayMeta = {}) {
     async function finalizeResult(result) {
       const updated = applyActivityResult(workingCharacter, dayMeta.dayId, result);
       workingCharacter = updated;
+      dayMeta.onResult?.(updated);
       renderResultPanel(result, updated);
     }
 

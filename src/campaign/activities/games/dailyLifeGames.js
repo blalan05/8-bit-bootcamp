@@ -1,11 +1,10 @@
 import { buildActivityResult } from '../../activityRegistry.js';
 import {
   mountGame, setProgress, setMeter, flashResult, createLoop, bindKeys,
-  windowMsFor, runClickSequence, runChoiceRounds, declarePadKeys, touchCopy,
+  windowMsFor, runChoiceRounds, declarePadKeys, touchCopy,
   PREP_MS, RESULT_PAUSE_MS
 } from '../lib/minigameKit.js';
 import { isFieldCampaign } from '../../../campaigns/campaignRegistry.js';
-import { getCharacterHometown } from '../../../character/createCharacter.js';
 import { createLetterScene } from '../scenes/studyScenes.js';
 
 export { runDressDrill } from './dressDrill.js';
@@ -67,68 +66,9 @@ export async function runWriteLetter(container, character) {
   return buildActivityResult(Math.max(0.6, r.score), ['intelligence'], r);
 }
 
-const MAIL_ROUNDS = [
-  {
-    prompt: 'A care package arrives for your rack-mate. He offers to share.',
-    choices: ['Politely decline — contraband isn\'t worth it.', 'Take one piece and enjoy it quietly.', 'Report it to the D.I. immediately.'],
-    answer: 0
-  },
-  {
-    prompt: 'A box from [home]: your mom sent cookies. The whole platoon smells them.',
-    choices: ['Share with your fire team after chow.', 'Hide them under your rack.', 'Eat them all yourself tonight.'],
-    answer: 0
-  },
-  {
-    prompt: 'A letter says your girlfriend is moving on.',
-    choices: ['Read it alone, square yourself away, press on.', 'Throw a fit in the squad bay.', 'Ignore it and pretend it never came.'],
-    answer: 0
-  }
-];
+export { runMailCall } from './mailCall.js';
 
-/** Mail reaching a unit in the field. */
-const FIELD_MAIL_ROUNDS = [
-  {
-    prompt: 'A parcel from [home] arrives. Your fire team is watching.',
-    choices: ['Split it with the fire team.', 'Stash it in your pack and eat alone.', 'Leave it behind. No room to carry it.'],
-    answer: 0
-  },
-  {
-    prompt: 'A letter says things at home are falling apart.',
-    choices: ['Read it, put it away, and talk to your squad leader tonight.', 'Stop eating and sleeping over it.', 'Read it aloud to the whole line.'],
-    answer: 0
-  },
-  {
-    prompt: 'One Marine in your squad got no mail at all.',
-    choices: ['Share yours and read him the funny parts.', 'Wave your letters around.', 'Not your problem.'],
-    answer: 0
-  }
-];
-
-export async function runMailCall(container, character) {
-  const field = isFieldCampaign(character);
-  const home = getCharacterHometown(character)?.short ?? 'home';
-  const rounds = (field ? FIELD_MAIL_ROUNDS : MAIL_ROUNDS)
-    .map(r => ({ ...r, prompt: r.prompt.replace('[home]', home) }));
-  const r = await runChoiceRounds(container, {
-    rounds,
-    title: 'Mail Call',
-    hint: field ? 'Word from home — handle what arrives like a Marine' : 'Packages and letters after the Crucible'
-  });
-  return buildActivityResult(Math.max(0.65, r.score), ['leadership'], r);
-}
-
-const FIELD_DAY_STATIONS = ['Quarterdeck', 'Head', 'Racks', 'Windows', 'Gear locker'];
-
-export async function runFieldDay(container, character) {
-  const r = await runClickSequence(container, {
-    items: FIELD_DAY_STATIONS,
-    correctOrder: FIELD_DAY_STATIONS,
-    timeMs: 18000,
-    title: 'Field Day',
-    hint: 'Clean stations in order before the white-glove pass'
-  });
-  return buildActivityResult(r.score, ['endurance', 'leadership'], r);
-}
+export { runFieldDay } from './fieldDay.js';
 
 export { runFootlockerInspection } from './footlocker.js';
 

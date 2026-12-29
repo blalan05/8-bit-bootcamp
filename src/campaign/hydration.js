@@ -17,6 +17,10 @@ const PICKUP_RADIUS = 3;
 const PICKUPS_PER_DAY = 3;
 const REFILL_AMOUNT = 40;
 const ENDURANCE_ACTIVITY_PENALTY = 15;
+/** Longest frame counted for drain, so time spent in a background tab is ignored. */
+const MAX_DRAIN_DT = 0.25;
+/** Drain is committed (and saved) in steps of this many points. */
+const DRAIN_STEP = 1;
 
 /** USGI 1-quart canteen: OD green body, ridged screw cap, keeper strap, embossed lettering. */
 const CANTEEN_PIXELS = [
@@ -171,6 +175,7 @@ export class HydrationSystem {
     this.pickupMeshes = [];
     this.exhaustionBusy = false;
     this.runFailureBusy = false;
+    this.pendingDrain = 0;
     this._canteenTexture = createCanteenTexture();
     this._fireTexture = createFireTexture();
     this._ponchoTexture = createPonchoTexture();
@@ -253,21 +258,22 @@ export class HydrationSystem {
     this.onCharacterUpdate(updated);
   }
 
-  /** Extra drain after endurance-tagged activities. */
-  postActivityDrain(stats = []) {
+  /** Extra drain after endurance-tagged activities. Resolves once any exhaustion is handled. */
+  async postActivityDrain(stats = []) {
     if (!this.isActive || !stats.includes('endurance')) return;
     const hydration = (this.character.campaign.hydration ?? 100) - ENDURANCE_ACTIVITY_PENALTY;
-    this.applyHydration(hydration);
+    await this.applyHydration(hydration);
   }
 
   applyHydration(value) {
     const prev = this.character.campaign.hydration ?? 100;
-    const clamped = Math.max(0, value);
+    const clamped = Math.max(0, value - this.pendingDrain);
+    this.pendingDrain = 0;
     const updated = setHydration(this.character, clamped);
     this.character = updated;
     this.onCharacterUpdate(updated);
     if (clamped <= 0 && prev > 0) {
-      this.handleExhaustion();
+      return this.handleExhaustion();
     }
   }
 
@@ -283,12 +289,13 @@ export class HydrationSystem {
     }
 
     this.exhaustionBusy = true;
+    const wasEnabled = this.player.inputEnabled;
     this.player.inputEnabled = false;
     const penalized = applyHeatExhaustionPenalty(this.character);
     this.character = penalized;
     this.onCharacterUpdate(penalized);
     await showHeatExhaustion(this.character);
-    this.player.inputEnabled = true;
+    this.player.inputEnabled = wasEnabled;
     this.exhaustionBusy = false;
   }
 
@@ -299,7 +306,8 @@ export class HydrationSystem {
       const c = this.pickups[i];
       const dist = Math.hypot(px - c.x, pz - c.z);
       if (dist <= PICKUP_RADIUS) {
-        const hydration = Math.min(100, (this.character.campaign.hydration ?? 0) + REFILL_AMOUNT);
+        const hydration = Math.min(100, (this.character.campaign.hydration ?? 0) - this.pendingDrain + REFILL_AMOUNT);
+        this.pendingDrain = 0;
         this.applyHydration(hydration);
         this.pickups.splice(i, 1);
         const mesh = this.pickupMeshes.splice(i, 1)[0];
@@ -321,8 +329,13 @@ export class HydrationSystem {
 
     const drainPerSec = 100 / DRAIN_SECONDS;
     const multiplier = getHydrationDrainMultiplier() * getAilmentDrainMultiplier(this.character);
-    const hydration = (this.character.campaign.hydration ?? 100) - drainPerSec * dt * multiplier;
-    this.applyHydration(hydration);
+    this.pendingDrain += drainPerSec * Math.min(Math.max(dt, 0), MAX_DRAIN_DT) * multiplier;
+    const current = this.character.campaign.hydration ?? 100;
+    if (current <= 0) this.pendingDrain = 0;
+    else if ((this.pendingDrain >= DRAIN_STEP || this.pendingDrain >= current)) {
+      this.applyHydration(current);
+      if (this.exhaustionBusy || this.runFailureBusy || !this.player.inputEnabled) return;
+    }
 
     this.checkPickup();
   }

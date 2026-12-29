@@ -102,7 +102,7 @@ export function runInspection(container, character) {
     });
     const { stage, status } = mountStage(ui);
     status.classList.add('mg-exam-q');
-    const undeclare = declarePadKeys(KEYS);
+    const undeclare = declarePadKeys(KEYS.filter(c => !ANSWER_KEYS.includes(c))); // answers are tappable buttons
     const g = stage.ctx;
     ui.main.insertAdjacentHTML('beforeend', '<div class="mg-exam-answers"></div><div class="mg-reply-row"></div>');
     const answersEl = ui.main.querySelector('.mg-exam-answers');

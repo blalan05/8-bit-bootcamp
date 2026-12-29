@@ -112,8 +112,8 @@ const DRESS_SPRITES = {
   shorts: GEAR_SPRITES.shorts
 };
 
-/** Item slots on the blanket (centers). */
-const SLOTS = [[50, 50], [71, 49], [92, 51], [49, 61], [71, 62], [92, 60], [50, 72], [71, 72], [92, 71]];
+/** Item slots on the blanket (centers). Rows are 11px apart so the two tallest sprites never overlap. */
+const SLOTS = [[50, 51], [71, 51], [92, 51], [49, 62], [71, 62], [92, 62], [50, 73], [71, 73], [92, 73]];
 const DI_X = 18;
 const DI_LIFT = 14;
 
@@ -286,7 +286,7 @@ export async function runDressDrill(container, character) {
     }));
     function placeItem(it, [sx, sy]) {
       it.homeX = Math.round(sx - it.sp.width / 2 + (Math.random() - 0.5) * 3);
-      it.homeY = Math.round(sy - it.sp.height / 2 + (Math.random() - 0.5) * 2);
+      it.homeY = Math.round(sy - it.sp.height / 2);
       it.x = it.homeX;
       it.y = it.homeY;
     }
@@ -322,7 +322,32 @@ export async function runDressDrill(container, character) {
     const current = () => DRESS_ORDER[itemIdx];
     const toRecruit = p => ({ x: (p.x - R_X) / R_SCALE, y: (p.y - R_Y) / R_SCALE });
     const inRect = (p, [x, y, w, h], pad = 0) => p.x >= x - pad && p.x <= x + w + pad && p.y >= y - pad && p.y <= y + h + pad;
-    const itemAt = p => [...items].reverse().find(it => !it.gone && inRect(p, [it.x, it.y, it.sp.width, it.sp.height], HIT_PAD));
+    /**
+     * Topmost visible pixel wins; otherwise the nearest item whose box holds the pointer, and only
+     * then the nearest within HIT_PAD. Ties go to the item drawn on top.
+     */
+    function itemAt(p) {
+      let best;
+      let bestRank = Infinity;
+      let bestDist = Infinity;
+      for (let i = items.length - 1; i >= 0; i--) {
+        const it = items[i];
+        const { width: w, height: h } = it.sp;
+        if (it.gone || !inRect(p, [it.x, it.y, w, h], HIT_PAD)) continue;
+        const lx = p.x - it.x;
+        const ly = p.y - it.y;
+        const inside = lx >= 0 && lx < w && ly >= 0 && ly < h;
+        if (inside && DRESS_PAL[DRESS_SPRITES[it.id][Math.floor(ly)][Math.floor(lx)]]) return it;
+        const rank = inside ? 0 : 1;
+        const dist = Math.hypot(lx - w / 2, ly - h / 2);
+        if (rank < bestRank || (rank === bestRank && dist < bestDist)) {
+          best = it;
+          bestRank = rank;
+          bestDist = dist;
+        }
+      }
+      return best;
+    }
     const zoneOf = id => DRESS_ORDER.find(d => d.id === id)?.zone ?? null;
     const itemFor = id => items.find(i => i.id === id);
     const isDone = id => worn[id].on && worn[id].step >= STEPS[id].length;

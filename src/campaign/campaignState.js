@@ -165,8 +165,10 @@ export function markIncentiveTrainingUsed(character, dayId) {
  * @param {number} score
  */
 export function scoreToGrade(score) {
-  if (score >= 0.85) return 'honor';
-  if (score >= 0.5) return 'passing';
+  // Tolerance for floating-point sums that land just under a cutoff (0.49999999999999994).
+  const EPSILON = 1e-9;
+  if (score >= 0.85 - EPSILON) return 'honor';
+  if (score >= 0.5 - EPSILON) return 'passing';
   return 'unsat';
 }
 

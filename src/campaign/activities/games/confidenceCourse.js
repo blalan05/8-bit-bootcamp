@@ -411,7 +411,7 @@ export function runHighObstacle(container, character) {
       // Rope
       for (let x = 8; x < 152; x++) px(g, x, Math.round(ropeY(x)), '#c8b080');
 
-      if (R.mode === 'fall' || R.mode === 'end') {
+      if (R.mode === 'fall' || (R.mode === 'end' && result.slideFell)) {
         const k = clamp(R.modeT / 500, 0, 1);
         const x = slideX();
         const y = lerp(ropeY(x) + 4, 62, k * k);

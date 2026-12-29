@@ -167,6 +167,8 @@ export function runPugilDuel(container, character) {
     const curHeight = foe => (foe.atk.feint && foe.t >= foe.atk.switchAt ? foe.atk.final : foe.atk.first);
     const attacking = foe => !!foe.atk && (foe.state === 'windup' || foe.state === 'swing');
     const foeOpen = foe => foe.state === 'open';
+    // A counter may cancel the block pose, so the whole opening is usable
+    const canAttack = (you, foe) => you.state === 'guard' || (you.state === 'block' && foeOpen(foe));
 
     function startAttack(fast) {
       const { foe, opp } = B;
@@ -209,7 +211,7 @@ export function runPugilDuel(container, character) {
 
     function attack(kind) {
       const { you, foe } = B;
-      if (you.state !== 'guard') return;
+      if (!canAttack(you, foe)) return;
       you.atk = kind;
       setYou('attack');
       // Parry is decided now if he is not open; otherwise at impact
@@ -504,7 +506,7 @@ export function runPugilDuel(container, character) {
           const green = toImpact(foe) <= greenMs;
           const key = h === 'high' ? 'W' : 'S';
           drawKeyBox(g, 38, 22, key, green ? 'BLOCK!' : h === 'high' ? 'HIGH' : 'LOW', green ? GO : ACCENT);
-        } else if (foeOpen(foe) && you.state === 'guard') {
+        } else if (foeOpen(foe) && canAttack(you, foe)) {
           drawKeyBox(g, 118, 22, 'J', 'BODY', GO);
           drawKeyBox(g, 140, 22, 'I', 'HEAD', GO);
         }

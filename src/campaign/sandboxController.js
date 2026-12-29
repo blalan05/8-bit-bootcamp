@@ -1,4 +1,5 @@
-import { getCampaignWeeks } from '../campaigns/campaignRegistry.js';
+import { getCampaignWeeks, getCampaignForCharacter, getCampaignMapName, getCampaignMapNameForWeek } from '../campaigns/campaignRegistry.js';
+import { prettyMapName } from '../ui/fieldMapView.js';
 import { findLocation } from './campaignData.js';
 import { getActivity } from './activityRegistry.js';
 import { saveSlot } from '../character/saveSlots.js';
@@ -12,10 +13,15 @@ const SANDBOX_EXTRAS = [
   { locationName: 'Pull-up Bars', activityId: 'ist', title: 'Initial Strength Test' }
 ];
 
-/** Build location -> activities map from campaign schedule. */
-export function buildLocationActivityMap(character) {
+/**
+ * Build location -> activities map from campaign schedule.
+ * @param {object} character
+ * @param {string} [mapName] - only include days played on this map
+ */
+export function buildLocationActivityMap(character, mapName) {
   const map = new Map();
   for (const week of getCampaignWeeks(character)) {
+    if (mapName && getCampaignMapNameForWeek(character, week.id) !== mapName) continue;
     for (const day of week.days ?? []) {
       const loc = day.locationName;
       if (!map.has(loc)) map.set(loc, []);
@@ -42,13 +48,16 @@ export class SandboxController {
   /**
    * @param {object} options
    */
-  constructor({ character, slotIndex, player, parsedMap, recruitHUD }) {
+  constructor({ character, slotIndex, player, parsedMap, recruitHUD, mapName, onMapChange }) {
     this.character = ensureCampaign(character);
     this.slotIndex = slotIndex ?? character.slotIndex ?? 0;
     this.player = player;
     this.parsedMap = parsedMap;
     this.recruitHUD = recruitHUD;
-    this.locationMap = buildLocationActivityMap(this.character);
+    this.mapName = mapName ?? getCampaignMapName(this.character);
+    this.onMapChange = onMapChange ?? null;
+    this.theaters = (getCampaignForCharacter(this.character).theaters ?? []).map(t => t.mapName);
+    this.locationMap = buildLocationActivityMap(this.character, this.mapName);
 
     this.busy = false;
     this.nearbyLocation = null;
@@ -71,6 +80,43 @@ export class SandboxController {
       if (!btn || this.busy) return;
       this.triggerActivity(btn.dataset.activity, btn.dataset.title);
     });
+
+    this.travelBtn = null;
+    if (this.theaters.length > 1 && this.onMapChange) {
+      this.travelBtn = document.createElement('button');
+      this.travelBtn.type = 'button';
+      this.travelBtn.className = 'btn btn-secondary sandbox-travel-btn';
+      this.travelBtn.addEventListener('click', () => this.travel());
+      document.body.appendChild(this.travelBtn);
+      this.updateTravelBtn();
+    }
+  }
+
+  nextTheater() {
+    return this.theaters[(this.theaters.indexOf(this.mapName) + 1) % this.theaters.length];
+  }
+
+  updateTravelBtn() {
+    if (this.travelBtn) this.travelBtn.textContent = `Travel to ${prettyMapName(this.nextTheater())}`;
+  }
+
+  /** Switch to the campaign's other theater so its activities can be reached. */
+  async travel() {
+    if (this.busy || this.player.paused || document.querySelector('.menu-overlay')) return;
+    this.busy = true;
+    this.player.inputEnabled = false;
+    this.hidePrompt();
+    const next = this.nextTheater();
+    const parsedMap = await this.onMapChange(next);
+    if (parsedMap) {
+      this.parsedMap = parsedMap;
+      this.mapName = next;
+      this.locationMap = buildLocationActivityMap(this.character, next);
+      this.updateCharacter({ ...this.character, campaign: { ...this.character.campaign, sandboxMap: next } });
+      this.updateTravelBtn();
+    }
+    this.busy = false;
+    this.player.inputEnabled = true;
   }
 
   updateCharacter(character) {
@@ -86,6 +132,7 @@ export class SandboxController {
   }
 
   updateProximity() {
+    if (this.travelBtn) this.travelBtn.hidden = this.busy;
     if (this.busy) {
       this.hidePrompt();
       return;
@@ -93,7 +140,6 @@ export class SandboxController {
 
     let closest = null;
     let closestDist = Infinity;
-    let closestActivities = [];
 
     for (const [locationName, activities] of this.locationMap) {
       const loc = findLocation(this.parsedMap, locationName);
@@ -104,22 +150,31 @@ export class SandboxController {
       );
       if (dist <= PROXIMITY_THRESHOLD && dist < closestDist) {
         closestDist = dist;
-        closest = locationName;
-        closestActivities = activities;
+        closest = loc;
       }
     }
 
     if (closest) {
-      this.nearbyLocation = closest;
-      this.nearbyActivities = closestActivities;
-      this.showPrompt(closest, closestActivities);
+      // Locations that share a spot (Lecture Hall and Rifle Range) share one prompt.
+      const names = [...this.locationMap.keys()].filter(name => {
+        const loc = findLocation(this.parsedMap, name);
+        return loc && loc.x === closest.x && loc.z === closest.z;
+      });
+      const label = names.join(' · ');
+      if (label === this.nearbyLocation) return;
+      const activities = [];
+      for (const entry of names.flatMap(name => this.locationMap.get(name))) {
+        if (!activities.some(a => a.activityId === entry.activityId)) activities.push(entry);
+      }
+      this.nearbyLocation = label;
+      this.nearbyActivities = activities;
+      this.showPrompt(label, activities);
     } else {
-      this.nearbyLocation = null;
-      this.nearbyActivities = [];
       this.hidePrompt();
     }
   }
 
+  /** Only rebuilt when the location changes; replacing buttons mid-press would swallow the click. */
   showPrompt(locationName, activities) {
     this.promptTextEl.textContent = locationName;
     this.activityBtnsEl.innerHTML = activities.map(a => {
@@ -132,6 +187,8 @@ export class SandboxController {
   }
 
   hidePrompt() {
+    this.nearbyLocation = null;
+    this.nearbyActivities = [];
     this.promptEl.style.display = 'none';
   }
 
@@ -155,5 +212,6 @@ export class SandboxController {
 
   dispose() {
     this.promptEl.remove();
+    this.travelBtn?.remove();
   }
 }

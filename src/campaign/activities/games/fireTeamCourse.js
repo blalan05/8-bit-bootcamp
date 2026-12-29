@@ -332,6 +332,8 @@ function runCourse(container, character, { team, theme = 'bootcamp' }) {
     function press(code) {
       if (run.mode === 'help') {
         if (run.lockMs > 0) return;
+        // Leftover presses from the mash obstacle just cleared are not a wrong key
+        if (run.course[run.oi - 1]?.keys?.includes(code)) return;
         if (code !== 'Space') return fumble('WRONG KEY: SPACE');
         if (!helpGreen()) return fumble('WAIT FOR GREEN: HE IS NOT IN REACH');
         return endHelp(true);

@@ -191,26 +191,26 @@ export const ACTIVITY_REGISTRY = {
   },
   crucibleNight: {
     title: 'Crucible: Night Events',
-    subtitle: 'Crucible Trail — night movement',
-    intro: 'Freeze and move on command through the night course.',
+    subtitle: 'Crucible Trail — night movement in a squad file',
+    intro: 'Hold <strong>W</strong> to keep contact with the glow tape ahead. Pass every hand signal back: <strong>I</strong> freeze, <strong>K</strong> take a knee, <strong>J</strong> danger area, <strong>L</strong> move out. Tap <strong>Space</strong> to stay awake.',
     run: runCrucibleNight
   },
   reaperHike: {
     title: 'The Reaper',
-    subtitle: 'Crucible Trail — final hike',
-    intro: 'Hold <strong>W</strong> to hike. Stamina barely recovers. Finish to earn the title.',
+    subtitle: 'Crucible Trail — the last hill',
+    intro: 'Hold <strong>W</strong> to climb. <strong>S</strong> braces you on the flat shelves, and walks you back down the steep. On the last pitch, hold <strong>I</strong> to haul the recruit who stalls.',
     run: runReaperHike
   },
   warriorBreakfast: {
     title: 'Warrior Breakfast',
-    subtitle: 'Chow Hall — earned meal',
-    intro: 'Press <strong>L</strong> to grab the called item when it appears on the serving line.',
+    subtitle: 'Chow Hall — the meal nobody rushes',
+    intro: 'Hold <strong>Space</strong> to take a serving as the pans come by. At the table, tap <strong>Space</strong> slowly. <strong>W</strong> goes back for seconds once.',
     run: runWarriorBreakfast
   },
   gearTurnIn: {
     title: 'Gear Turn-In',
-    subtitle: 'Supply — inventory check',
-    intro: 'Match issued gear quantities against what is on the shelf.',
+    subtitle: 'Supply — sign for what you were issued',
+    intro: '<strong>A</strong> / <strong>D</strong> pick from the mixed bag. <strong>Space</strong> sets a piece on the counter. <strong>E</strong> takes it back. <strong>1</strong>-<strong>5</strong> picks any open line. <strong>W</strong> signs it. If the bag is short, sign what you have.',
     run: runGearTurnIn
   },
   finalDrill: {
@@ -397,15 +397,15 @@ export const ACTIVITY_REGISTRY = {
   },
   mailCall: {
     title: 'Mail Call',
-    subtitle: 'Barracks — letters and packages',
-    intro: 'Packages and letters from home. Choose how you handle what arrives.',
+    subtitle: 'Barracks — names, then the box',
+    intro: '<strong>Space</strong> sounds off only on your name. Then <strong>A</strong> / <strong>D</strong> face a Marine, <strong>Space</strong> hands a cookie, <strong>W</strong> closes the box. The one with no letter gets two.',
     fieldIntro: 'Mail catches up with the unit. Choose how you handle what arrives.',
     run: runMailCall
   },
   fieldDay: {
     title: 'Field Day',
     subtitle: 'Barracks — white-glove clean',
-    intro: 'Click cleaning stations in the correct order before the D.I. inspects.',
+    intro: 'Run the squad bay from behind the recruit. He runs on his own and turns at each end. <strong>A</strong> and <strong>D</strong> change lanes. Green MOP is a mess. Green RINSE is a bucket. Red AVOID is a footlocker, a rack, or another recruit. Three gigs fails.',
     run: runFieldDay
   },
   shipOut: {

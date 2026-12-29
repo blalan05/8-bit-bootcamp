@@ -61,6 +61,11 @@ const ORDER_MS = 3000;
 const CARRY_MS = 15000;
 const BUDDY_LAG_RATE = 0.45;
 const BUDDY_DROP = 6;
+// After a buddy falls out the gap jumps 9 m or more, often on the climb while the column is already descending.
+// While closing up, holding W gains at least this much on the man ahead and keeps the grace alive.
+const CATCHUP_GAIN = 1.2;
+const CATCHUP_MAX_MS = 30000;
+const CATCHUP_HOLD_MS = 2000;
 const STAM_BASE = 0.24;
 const STAM_RUN = 0.8;
 const STAM_EASE_RECOVER = 0.3;
@@ -202,6 +207,7 @@ export function runHumpPrep(container, character) {
         saved: 0,
         carryMs: 0,
         graceMs: 0,
+        catchUpMs: 0,
         over: false,
         afterMs: 0,
         moving: false,
@@ -221,7 +227,8 @@ export function runHumpPrep(container, character) {
       else if (K.leg === 1) buddyAt = HILL_AT - rand(22, 30);
       else if (K.leg === 2) buddyAt = K.c + rand(15, 40);
       K.buddy = { lag: 0, startAt: buddyAt, state: 'fine', gone: false };
-      K.graceMs = 1500;
+      if (K.catchUpMs > 0) K.catchUpMs = CATCHUP_MAX_MS; // halted before closing up
+      K.graceMs = K.catchUpMs > 0 ? 4000 : 1500;
       K.stumbleMs = rand(...legInfo().stumble) * (practice ? 0.6 : 1);
       const n = practice ? 1 : legInfo().orders;
       K.orders = Array.from({ length: n }, (_, i) => (K.legM / (n + 1)) * (i + 1) + rand(-8, 8)).sort((a, b) => a - b);
@@ -326,14 +333,16 @@ export function runHumpPrep(container, character) {
       const vBase = paceAt(K.p);
       const drinking = K.drinkMs > 0;
       const pushing = held.KeyW && !drinking;
-      const vTop = vBase * (1.7 - 0.3 * (1 - tallT)) * (0.8 + 0.2 * K.stam / 100) - (K.stam < 15 ? 0.3 : 0);
+      let vTop = vBase * (1.7 - 0.3 * (1 - tallT)) * (0.8 + 0.2 * K.stam / 100) - (K.stam < 15 ? 0.3 : 0);
+      const catchingUp = K.catchUpMs > 0;
+      if (catchingUp) vTop = Math.max(vTop, Math.max(aheadV(), vBase) + CATCHUP_GAIN);
       K.v = pushing ? Math.min(Math.max(vTop, K.v - DEC * s), K.v + ACC * s) : Math.max(0, K.v - DEC * s);
       K.p += K.v * s;
       K.moving = K.v > 0.2;
 
       // Stamina and water
       const up = Math.max(0, gr);
-      const effort = Math.max(0, K.v - vBase * 0.9);
+      const effort = Math.max(0, Math.min(K.v - vBase * 0.9, catchingUp ? vBase * 0.3 : Infinity));
       let drain = STAM_BASE + STAM_RUN * effort * strideMul * (1 + up);
       drain *= 1 + 0.8 * up;
       if (K.water < DRY) drain *= 1.6;
@@ -361,6 +370,11 @@ export function runHumpPrep(container, character) {
       // Interval
       K.graceMs -= dt;
       const gp = gap();
+      if (K.catchUpMs > 0) {
+        K.catchUpMs -= dt;
+        if (held.KeyW) K.graceMs = Math.max(K.graceMs, CATCHUP_HOLD_MS);
+        if (gp <= LATE_GAP || K.graceMs <= 0) K.catchUpMs = 0;
+      }
       if (K.graceMs <= 0) {
         K.nagMs = (K.nagMs ?? 0) - dt;
         if ((!K.late || K.nagMs <= 0) && gp > LATE_GAP) {
@@ -383,7 +397,7 @@ export function runHumpPrep(container, character) {
         K.v = Math.min(K.v, aheadV());
       }
 
-      if (K.stam <= 0 || (!practice && gp > DROP_GAP)) {
+      if (K.stam <= 0 || (!practice && gp > DROP_GAP && K.graceMs <= 0)) {
         K.fell = true;
         speak(K.stam <= 0 ? 'FALL OUT! SAFETY VEHICLE!' : 'YOU LOST THE COLUMN! SAFETY VEHICLE!', 2400, RED);
         finish();
@@ -409,6 +423,7 @@ export function runHumpPrep(container, character) {
           K.col.pop();
           K.c = K.col[K.col.length - 1].x;
           K.graceMs = 4000;
+          K.catchUpMs = CATCHUP_MAX_MS;
           speak('FALL OUT! SAFETY VEHICLE! CLOSE IT UP!', 2200, RED);
         }
       } else if (b.state === 'helped') {
@@ -823,7 +838,7 @@ export function runHumpPrep(container, character) {
       held.KeyW = false;
       const passed = !K.fell;
       const score = passed
-        ? clamp(1 - 0.06 * K.mistakes - 0.15 * K.lost - (K.blister ? 0.15 : 0) + (K.stam >= 30 ? 0 : -0.1), 0.3, 1)
+        ? clamp(1 - 0.06 * K.mistakes - 0.15 * K.lost - (K.blister ? 0.15 : 0) + (K.stam >= 30 ? 0 : -0.1), 0.5, 1)
         : 0.2;
       setStatus(`${passed ? 'Hike complete' : '<span style="color:#ff6b6b">FAILED: you fell out of the hike</span>'}`
         + `<span class="mg-step-hint">${K.mistakes} interval mistake${K.mistakes === 1 ? '' : 's'} · helped ${K.saved} · ${K.lost} fell out · finished with ${Math.round(K.stam)} stamina${K.blister ? ' · blister' : ''}</span>`);

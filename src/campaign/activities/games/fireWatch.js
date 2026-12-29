@@ -146,7 +146,8 @@ export function runNightCleanup(container, character) {
     const figure = createBuffer(W, H);
     const camo = g.createPattern(spriteFromRows(CAMO_TILE, CAMO), 'repeat');
     const colors = recruitColors(character);
-    const lastName = String(character?.name ?? 'Recruit').trim().split(/\s+/).pop().toUpperCase();
+    const lastName = String(character?.name ?? 'Recruit').trim().split(/\s+/).pop().toUpperCase()
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
     const dexT = (speedFor(character, ['dexterity']) - 0.7) / 0.6;
     const noiseRise = 62 * (1.25 - 0.45 * dexT);

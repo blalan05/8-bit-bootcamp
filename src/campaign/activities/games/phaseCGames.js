@@ -1,7 +1,6 @@
 import { buildActivityResult } from '../../activityRegistry.js';
 import {
-  mountGame, setMeter, setProgress, flashResult, createLoop, bindKeys,
-  runQTESequence, runChoiceRounds, avgStatT, touchCopy
+  runQTESequence, runChoiceRounds
 } from '../lib/minigameKit.js';
 import { runLandNav } from './phaseBGames.js';
 import { escapeHtml } from '../../../ui/html.js';
@@ -13,89 +12,13 @@ export { runReactionCourse } from './reactionCourse.js';
 
 export { runCrucibleDay } from './crucibleDay.js';
 
-export async function runCrucibleNight(container, character) {
-  const prompts = [
-    { label: 'FREEZE' },
-    { label: 'MOVE' },
-    { label: 'NAV LEFT' },
-    { label: 'NAV RIGHT' },
-    { label: 'FREEZE' },
-    { label: 'MOVE' }
-  ];
-  const r = await runQTESequence(container, character, {
-    prompts,
-    statKeys: ['endurance', 'intelligence'],
-    title: 'Crucible Night',
-    hint: 'Night movement — S freeze · W move · A / D navigate'
-  });
-  return buildActivityResult(r.score, ['endurance', 'intelligence'], r);
-}
+export { runCrucibleNight } from './crucibleNight.js';
 
-export async function runReaperHike(container, character) {
-  return new Promise(resolve => {
-    const ui = mountGame(container, { title: 'The Reaper', hint: 'W to hike — stamina barely recovers. Finish to pass.' });
-    let progress = 0;
-    let stamina = 0.6;
-    let hiking = false;
+export { runReaperHike } from './reaperHike.js';
 
-    ui.main.innerHTML = `<div class="mg-hike-bar"><div class="mg-hike-fill" id="mg-reaper-fill"></div></div>`;
-    const fill = ui.main.querySelector('#mg-reaper-fill');
+export { runWarriorBreakfast } from './warriorBreakfast.js';
 
-    const loop = createLoop({
-      onTick: (_, __, dt) => {
-        if (hiking && stamina > 0) {
-          progress += 0.12 * (dt / 16);
-          stamina -= 0.002 * (dt / 16);
-        } else {
-          stamina = Math.min(0.6, stamina + 0.0003 * (dt / 16));
-        }
-        fill.style.width = `${Math.min(100, progress)}%`;
-        setMeter(ui, stamina);
-        if (progress >= 100) {
-          const score = stamina > 0.2 ? 0.95 : 0.65;
-          finish(score);
-        }
-      }
-    });
-
-    const unbind = bindKeys(['KeyW'], () => { if (stamina > 0.05) hiking = true; });
-    window.addEventListener('keyup', (e) => { if (e.code === 'KeyW') hiking = false; });
-
-    function finish(score) {
-      loop.stop();
-      unbind();
-      ui.dispose();
-      resolve(buildActivityResult(score, ['endurance', 'leadership'], { progress }));
-    }
-    setMeter(ui, stamina);
-  });
-}
-
-export async function runWarriorBreakfast(container, character) {
-  const items = ['Eggs', 'Bacon', 'Pancakes', 'Sausage', 'Toast', 'Fruit', 'Juice', 'Coffee'];
-  const calls = ['Eggs', 'Bacon', 'Pancakes', 'Sausage', 'Toast', 'Fruit', 'Juice', 'Coffee', 'Eggs', 'Bacon'];
-  const prompts = calls.map(item => ({ label: `GRAB ${item.toUpperCase()}` }));
-  const r = await runQTESequence(container, character, {
-    prompts,
-    statKeys: ['endurance'],
-    title: 'Warrior Breakfast',
-    hint: 'Press L (right hand) when the called item appears — generous windows',
-    windowRange: [2600, 3400]
-  });
-  return buildActivityResult(Math.max(0.7, r.score), ['endurance'], r);
-}
-
-export async function runGearTurnIn(container, character) {
-  const rounds = [
-    { prompt: 'Issued: 2 canteens. Shelf shows:', choices: ['2 canteens', '1 canteen', '3 canteens', '0 canteens'], answer: 0 },
-    { prompt: 'Issued: 1 flak jacket. Shelf shows:', choices: ['2 jackets', '1 jacket', '0 jackets', '1 jacket + cover'], answer: 1 },
-    { prompt: 'Issued: 3 magazines. Shelf shows:', choices: ['3 magazines', '2 magazines', '4 magazines', '1 magazine'], answer: 0 },
-    { prompt: 'Issued: 1 E-tool. Shelf shows:', choices: ['1 E-tool', '2 E-tools', '0 E-tools', '1 shovel'], answer: 0 },
-    { prompt: 'Issued: 2 pairs socks. Shelf shows:', choices: ['1 pair', '2 pairs', '3 pairs', '0 pairs'], answer: 1 }
-  ];
-  const r = await runChoiceRounds(container, { rounds, title: 'Gear Turn-In', hint: 'Match issued quantities to shelf counts' });
-  return buildActivityResult(r.score, ['intelligence'], r);
-}
+export { runGearTurnIn } from './gearTurnIn.js';
 
 export async function runFinalDrill(container, character) {
   const prompts = [
@@ -141,7 +64,7 @@ export async function runFamilyDay(container, character) {
     overlay.innerHTML = `
       <div class="menu-panel schedule-panel">
         <h2 class="menu-title">Family Day</h2>
-        <p class="menu-subtitle">${character.name} — show them the depot</p>
+        <p class="menu-subtitle">${escapeHtml(character.name)} — show them the depot</p>
         <p class="recruiter-copy">${trip}Your family sees a different person than the one who left home. Readiness: ${readiness}%.</p>
         <p class="recruiter-copy">You walk them past the Parade Deck, the Chow Hall, the barracks. They don't fully understand what you went through — but they see the pride.</p>
         <div class="schedule-actions">
