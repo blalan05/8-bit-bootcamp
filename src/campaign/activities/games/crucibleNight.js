@@ -1,9 +1,9 @@
 /**
  * Crucible night movement. A squad file on the Crucible Trail by moonlight, side view. You are fifth of eight; all
  * you can see of the man ahead is the glow tape on the back of his helmet (inset, his back as you see it). Hold W
- * to walk: more than 7 m back and you hurry (kit rattles), more than 11 m and you break contact, on his heels and
- * you walk into him. Hand-and-arm signals come down the file and must be copied and passed back in time
- * (I freeze, K take a knee, J danger area, L move out); some arm movements are not signals. A missed stop signal
+ * to walk: more than 6.5 m back and you hurry (kit rattles), more than 10 m and you break contact (the file walks
+ * on a few seconds, then halts and waits for you to relink), on his heels and you walk into him. Hand-and-arm
+ * signals come down the file and must be copied and passed back in time (I freeze, K take a knee, J danger area, L move out); some arm movements are not signals. A missed stop signal
  * means the man behind walks into you; a missed MOVE OUT leaves the rear behind. Danger area: one man at a time
  * across the road, never stopping on it. FREEZE is a short alert halt: stay standing, and moving is loud.
  * TAKE A KNEE is the long security halt: the file gets down, and this is where your eyes close (slower with
@@ -39,6 +39,10 @@ const ARM = '#6a7a5c';
 const FIST = '#9aa88a';
 const RIFLE = '#0c0c0c';
 const GLOW = '#8dffb0';
+// The player's recruit is drawn brighter so his stride reads against the night
+const SQUAD_PAL = { body: BODY, edge: EDGE, pack: PACK, helm: HELM, near: '#4a5a40', far: '#2a3426', boot: '#6a6a58' };
+const ME_PAL = { body: '#4e6a3e', edge: '#94b078', pack: '#5e563c', helm: '#688650', near: '#a4b682', far: '#5e6e4e', boot: '#cfc4a0' };
+const STRIDE = 1.6; // metres per full walk cycle
 
 const N_MEN = 8;
 const YOU = 4;
@@ -53,6 +57,8 @@ const HEELS_CLEAR = 2;
 const HURRY_GAP = 6.5;
 const BREAK_GAP = 10;
 const REJOIN_GAP = 5;
+const LOST_MS = 3000; // how long the file walks on before it notices and halts
+const RELINK_MSG_MS = 2500;
 const BAND = [2.5, 6];
 const GAP_SCALE = 12;
 const VIS_NEAR = 5;
@@ -197,7 +203,7 @@ export function runCrucibleNight(container, character) {
     }
 
     const RULES = [
-      '<strong>Hold W</strong> to walk. Keep the man ahead in the green band on the GAP gauge. All you can see of him is the <strong>glow tape</strong> on the back of his helmet (top right). Fall back and you hurry and your kit rattles; lose him and you <strong>break contact</strong>. On his heels and you walk into him.',
+      '<strong>Hold W</strong> to walk. Keep the man ahead in the green band on the GAP gauge. All you can see of him is the <strong>glow tape</strong> on the back of his helmet (top right). Fall back and you hurry and your kit rattles; lose him and you <strong>break contact</strong>. The file walks on a few seconds, then halts and waits for you to <strong>relink</strong>. On his heels and you walk into him.',
       'Signals come down the file. <strong>Copy each one and pass it back</strong>. Miss one and the man behind walks into you or gets left behind. Not every arm movement is a signal.',
       '<strong>FREEZE</strong> (fist raised, <strong>I</strong>): he heard something. Stay on your feet and do not move a muscle. It only lasts a few seconds, you stay sharp, and stepping is loud.',
       '<strong>TAKE A KNEE</strong> (palm down, <strong>K</strong>): a long security halt. The whole file gets down. This is the one where your eyes close, so <strong>tap Space</strong> and wait for MOVE OUT.',
@@ -229,6 +235,8 @@ export function runCrucibleNight(container, character) {
         men: Array.from({ length: N_MEN }, (_, i) => ({ x: (YOU - i) * SPACING, v: 0, kneel: false, arm: null })),
         mode: 'walk',
         holdMs: 0,
+        lostMs: 0,
+        relinkMs: 0,
         holdKind: null,
         events,
         eventCount: events.length - 1,
@@ -275,6 +283,7 @@ export function runCrucibleNight(container, character) {
     const ahead = () => S.men[YOU - 1];
     const gap = () => ahead().x - me().x;
     const asleep = () => S.sleepMs > 0;
+    const broken = () => S.mode === 'lost' || S.mode === 'wait';
     const halted = () => ['freeze', 'knee', 'edge', 'crossed'].includes(S.my) || S.mode === 'hold';
 
     function visibility() {
@@ -378,11 +387,20 @@ export function runCrucibleNight(container, character) {
       return c.r0 - 1 - (order - c.turn - 1) * 2.5;
     }
 
+    function relink() {
+      S.mode = 'walk';
+      S.relinkMs = RELINK_MSG_MS;
+      S.nextMs = Math.max(S.nextMs, 3500);
+      speak('GOT YOU. MOVING OUT.', 1800, EYE, YOU - 1);
+    }
+
     function updateFile(dt) {
       const s = dt / 1000;
+      if (S.relinkMs > 0) S.relinkMs -= dt;
       if (S.mode === 'walk') {
         S.nextMs -= dt;
-        if (S.nextMs <= 0) nextEvent();
+        // No new signal while he is out of sight: you either close up or break contact
+        if (S.nextMs <= 0 && gap() < VIS_FAR) nextEvent();
       } else if (S.mode === 'hold') {
         S.holdMs -= dt;
         if (S.holdMs <= 0) {
@@ -391,10 +409,14 @@ export function runCrucibleNight(container, character) {
           S.holdKind = null;
           S.nextMs = walkGap();
         }
-      } else if (S.mode === 'wait') {
-        if (gap() < REJOIN_GAP) {
-          S.mode = 'walk';
-          speak('GOT HIM.', 1000, EYE, YOU);
+      } else if (broken()) {
+        if (gap() < REJOIN_GAP) relink();
+        else if (S.mode === 'lost') {
+          S.lostMs -= dt;
+          if (S.lostMs <= 0) {
+            S.mode = 'wait';
+            speak('HALT! WAIT FOR THE REAR.', 2200, EYE, YOU - 1);
+          }
         }
       } else if (S.mode === 'cross') {
         updateCrossing(dt);
@@ -414,10 +436,10 @@ export function runCrucibleNight(container, character) {
           m.v = v;
         } else if (i === 0) v = FILE_V * (1 + 0.3 * Math.sin(t / 2600) + 0.12 * Math.sin(t / 870));
         else v = clamp((S.men[i - 1].x - SPACING - m.x) * 0.9, 0, FOLLOW_VMAX);
-        if (S.mode === 'walk') m.v += (v - m.v) * Math.min(1, dt / 350);
+        if (S.mode === 'walk' || S.mode === 'lost') m.v += (v - m.v) * Math.min(1, dt / 350);
         else m.v = v;
         m.x += m.v * s;
-        m.kneel = (S.mode === 'hold' && S.holdKind === 'knee') || (S.mode === 'cross' && m.v < 0.1);
+        m.kneel = (S.mode === 'hold' && S.holdKind === 'knee') || S.mode === 'wait' || (S.mode === 'cross' && m.v < 0.1);
       }
     }
 
@@ -616,8 +638,9 @@ export function runCrucibleNight(container, character) {
         S.heels = false;
         S.heelsMs = 0;
       }
-      if (hurrying) addNoise(NOISE_HURRY * s);
-      if (next > m.x + 0.001) S.moving = true;
+      // The extra ground lost while the file walks on costs no extra noise
+      if (hurrying && gap() <= BREAK_GAP) addNoise(NOISE_HURRY * s);
+      if (next - m.x > 0.1 * s) S.moving = true;
       m.x = next;
     }
 
@@ -660,9 +683,11 @@ export function runCrucibleNight(container, character) {
         const gp = gap();
         if (gp >= BAND[0] && gp <= BAND[1]) S.bandMs += dt;
         if (gp > BREAK_GAP) {
-          S.mode = 'wait';
+          S.mode = 'lost';
+          S.lostMs = LOST_MS;
+          S.relinkMs = 0;
           if (practice) {
-            speak('LOST HIM! CLOSE UP, HE IS WAITING.', 1800, RED, YOU);
+            speak('LOST HIM! WHERE DID HE GO?', 1800, RED, YOU);
           } else {
             S.breaks++;
             speak(S.breaks >= BREAK_LIMIT ? 'LOST CONTACT AGAIN!' : 'LOST CONTACT!', 1600, RED, YOU);
@@ -693,16 +718,43 @@ export function runCrucibleNight(container, character) {
       if (c && S.my === 'crossing') return ['KeyW', 'Your turn: <strong>hold W</strong> and cross in one go. Do not stop on the road.'];
       if (c && S.my === 'crossed') return ['', 'Across. You move up behind him to make room for the rear, then take a knee. Wait for MOVE OUT.'];
       if (c) return ['', 'Danger area ahead. Wait your turn to cross.'];
-      if (S.mode === 'wait') return ['KeyW', 'You lost him. <strong>Hold W</strong> and close up.'];
+      if (S.mode === 'lost') return ['KeyW', 'You lost him and the file is still walking. <strong>Hold W</strong> and keep after them.'];
+      if (S.mode === 'wait') return ['KeyW', 'The file has halted and is <strong>waiting for you</strong>. <strong>Hold W</strong> to relink.'];
       const gp = gap();
-      if (gp > HURRY_GAP) return ['KeyW', 'Falling behind! You are hurrying and your kit rattles.'];
+      if (S.relinkMs > 0 && gp >= HEELS_CLEAR) return ['KeyW', 'Relinked! The file is moving again. <strong>Hold W</strong> and keep up.'];
+      if (gp >= VIS_FAR) return ['KeyW', 'You cannot see him. <strong>Hold W</strong> and close up before you break contact.'];
+      if (gp > HURRY_GAP) return ['KeyW', S.moving ? 'Falling behind! You are hurrying and your kit rattles.' : 'Falling behind! <strong>Hold W</strong> to catch up.'];
       if (gp < HEELS_CLEAR) return ['', 'On his heels. <strong>Ease off W.</strong>'];
       return ['KeyW', '<strong>Hold W</strong> to keep your interval in the green band. Watch his glow tape.'];
     }
 
     // ------------------------------------------------------------------ drawing (world at 2x)
 
-    const toSx = m => PSX + (m - me().x) * MPX;
+    // Camera snapped to whole world pixels so scenery scrolls together
+    const toSx = m => PSX + Math.round(m * MPX) - Math.round(me().x * MPX);
+    const hash = n => (((n * 7919 + 104729) % 97) + 97) % 97;
+    const strideFrame = i => ((Math.floor((S.men[i].x / STRIDE) * 4) + i) % 4 + 4) % 4;
+
+    function drawProp(m, sx) {
+      if (S.road && m > S.road.r0 - 1.5 && m < S.road.r1 + 1.5) return;
+      const r = hash(m);
+      if (m % 9 === 0) {
+        // Trail marker post
+        px(g, sx, G - 7, '#6a5c48', 1, 7);
+        px(g, sx, G - 7, '#b0a888', 1, 1);
+      } else if (r < 22) {
+        px(g, sx - 2, G - 2, '#2e4636', 5, 2);
+        px(g, sx - 1, G - 3, '#3c5a44', 3, 1);
+        px(g, sx - 1, G - 3, '#5a7a60', 1, 1);
+      } else if (r < 40) {
+        px(g, sx - 1, G - 2, '#5c6070', 3, 2);
+        px(g, sx, G - 2, '#8a90a0', 1, 1);
+      } else if (r < 62) {
+        px(g, sx, G - 2, '#4a6448', 1, 2);
+        px(g, sx + 2, G - 1, '#4a6448', 1, 1);
+        px(g, sx + 1, G - 3, '#3c5a44', 1, 3);
+      }
+    }
 
     function drawWorld() {
       const cam = me().x;
@@ -719,22 +771,29 @@ export function runCrucibleNight(container, character) {
       for (let x = 0; x < WW; x++) {
         const d = (x + cam * 1.2) / 6;
         const h = Math.round(16 + 2 * Math.sin(d) + 1.5 * Math.sin(d * 2.1 + 1));
-        px(g, x, h, '#141c2a', 1, G - h);
+        px(g, x, h, '#1c283c', 1, G - h);
+        px(g, x, h, '#2c3a54', 1, 1);
       }
       for (let i = 0; i < 28; i++) {
-        const tx = ((i * 11 - cam * 2.6) % 300 + 300) % 300 - 10;
+        const tx = Math.round(((i * 11 - cam * 2.6) % 308 + 308) % 308 - 10);
         if (tx > WW) continue;
-        const th = 3 + ((i * 7) % 4);
-        px(g, tx, G - 3 - th, '#0a0e1a', 5, th + 3);
-        px(g, tx + 1, G - 5 - th, '#0a0e1a', 3, 2);
+        const th = 4 + ((i * 7) % 5);
+        px(g, tx, G - 3 - th, '#0c1220', 5, th + 3);
+        px(g, tx + 1, G - 5 - th, '#0c1220', 3, 2);
+        px(g, tx + 2, G - 6 - th, '#0c1220', 1, 1);
+        px(g, tx + 4, G - 3 - th, '#34445e', 1, th);
+        px(g, tx + 3, G - 5 - th, '#34445e', 1, 2);
       }
       px(g, 0, G, '#2a2a22', WW, 40 - G);
-      px(g, 0, G, '#3a3a2c', WW, 1);
+      px(g, 0, G, '#4a4836', WW, 1);
+      px(g, 0, G + 1, '#34322a', WW, 1);
       for (let m = Math.floor(cam - 8); m < cam + 16; m++) {
-        const sx = Math.round(toSx(m));
-        const r = ((m * 7919) % 13 + 13) % 13;
-        px(g, sx + (r % 3), G + 2 + (r % 5), '#222218', 1, 1);
-        if (r === 4) px(g, sx, G - 1, '#1a2414', 2, 1);
+        const sx = toSx(m);
+        const r = hash(m + 31);
+        // Only the top two rows of ground show above the key boxes
+        px(g, sx + (r % 2), G, r % 3 ? '#7a7458' : '#2a2a22', 2, 1);
+        px(g, sx + 2 - (r % 2), G + 1, '#5e5a44', 1 + (r % 2), 1);
+        drawProp(m, sx);
       }
       if (S.road) {
         const s0 = Math.round(toSx(S.road.r0));
@@ -768,55 +827,91 @@ export function runCrucibleNight(container, character) {
       }
     }
 
+    /** One leg from the hip down to a foot `reach` px ahead of the hip, lifted `lift` px. */
+    function drawLeg(x, hip, gy, reach, lift, color, boot) {
+      const len = gy - lift - hip;
+      for (let k = 0; k < len - 1; k++) {
+        const off = Math.round((reach * (k + 1)) / (len - 1));
+        px(g, x + off, hip + k, color, 1, 1);
+      }
+      px(g, x + reach, gy - lift - 1, boot, 2, 1);
+    }
+
     function drawMan(i) {
       const m = S.men[i];
-      const x = Math.round(toSx(m.x));
+      const x = toSx(m.x);
       if (x < -8 || x > WW + 8) return;
       const gy = G;
       const isMe = i === YOU;
+      const P = isMe ? ME_PAL : SQUAD_PAL;
       const walking = isMe ? S.moving : m.v > 0.15;
-      const f = walking ? Math.floor((t + i * 90) / 220) % 2 : 0;
+      const f = strideFrame(i);
       const kneel = isMe ? !S.moving && ['knee', 'edge', 'crossed'].includes(S.my) : m.kneel;
       const tape = i === YOU - 1 ? GLOW : '#3a6a48';
       if (isMe && S.stumbleMs > 0) {
-        px(g, x - 5, gy - 3, BODY, 8, 3);
-        px(g, x - 6, gy - 4, PACK, 3, 2);
-        px(g, x + 3, gy - 2, HELM, 2, 2);
+        px(g, x - 5, gy - 3, P.body, 8, 3);
+        px(g, x - 6, gy - 4, P.pack, 3, 2);
+        px(g, x + 3, gy - 2, P.helm, 2, 2);
         return;
       }
       if (kneel) {
-        px(g, x - 2, gy - 2, BODY, 4, 2);
-        px(g, x + 1, gy - 1, BODY, 2, 1);
-        px(g, x - 2, gy - 7, BODY, 4, 5);
-        px(g, x + 1, gy - 7, EDGE, 1, 4);
-        px(g, x - 5, gy - 8, PACK, 3, 6);
-        px(g, x - 1, gy - 9, BODY, 2, 2);
-        px(g, x - 2, gy - 10, HELM, 4, 1);
+        px(g, x - 2, gy - 2, P.body, 4, 2);
+        px(g, x + 1, gy - 1, P.body, 2, 1);
+        px(g, x - 2, gy - 7, P.body, 4, 5);
+        px(g, x + 1, gy - 7, P.edge, 1, 4);
+        px(g, x - 5, gy - 8, P.pack, 3, 6);
+        px(g, x - 1, gy - 9, P.body, 2, 2);
+        px(g, x - 2, gy - 10, P.helm, 4, 1);
         px(g, x - 2, gy - 10, tape, 1, 1);
         px(g, x + 2, gy - 7, RIFLE, 1, 5);
         if (m.arm) drawArm(x, gy + 3, m.arm.kind, m.arm.ms);
         if (i === YOU - 1 && S.sig) drawArm(x, gy + 3, S.sig.kind, S.sig.ms);
         return;
       }
-      px(g, x - 2 + f, gy - 1, BODY, 2, 1);
-      px(g, x + 1 - f, gy - 1, BODY, 2, 1);
-      px(g, x - 1 + f, gy - 5, BODY, 1, 4);
-      px(g, x + 1 - f, gy - 5, BODY, 1, 4);
-      px(g, x - 2, gy - 9, BODY, 4, 4);
-      px(g, x + 1, gy - 9, EDGE, 1, 4);
-      px(g, x - 5, gy - 11, PACK, 3, 7);
-      px(g, x, gy - 11, BODY, 2, 2);
-      px(g, x - 1, gy - 12, HELM, 4, 1);
-      px(g, x - 1, gy - 12, tape, 1, 1);
-      px(g, x + 2, gy - 9, RIFLE, 1, 4);
-      if (m.arm) drawArm(x, gy, m.arm.kind, m.arm.ms);
-      if (i === YOU - 1 && S.sig) drawArm(x, gy, S.sig.kind, S.sig.ms);
+      // Frames 0 and 2 are full strides, 1 and 3 are passing poses with the body raised
+      const bob = walking && f % 2 ? -1 : 0;
+      const by = gy + bob;
+      const hip = by - 5;
+      if (!walking) {
+        drawLeg(x - 1, hip, gy, 0, 0, P.far, P.boot);
+        drawLeg(x + 1, hip, gy, 0, 0, P.near, P.boot);
+      } else if (f === 0) {
+        drawLeg(x - 1, hip, gy, -2, 0, P.far, P.boot);
+        drawLeg(x, hip, gy, 3, 0, P.near, P.boot);
+      } else if (f === 1) {
+        drawLeg(x, hip, gy, 1, 1, P.far, P.boot);
+        drawLeg(x, hip, gy, -1, 0, P.near, P.boot);
+      } else if (f === 2) {
+        drawLeg(x, hip, gy, 3, 0, P.far, P.boot);
+        drawLeg(x - 1, hip, gy, -2, 0, P.near, P.boot);
+      } else {
+        drawLeg(x, hip, gy, -1, 0, P.far, P.boot);
+        drawLeg(x, hip, gy, 1, 1, P.near, P.boot);
+      }
+      if (isMe && walking && f % 2 === 0) {
+        px(g, x - 6, gy - 1, '#8a8468', 1, 1);
+        px(g, x - 8, gy - 2, '#5e5a44', 1, 1);
+      }
+      px(g, x - 2, by - 9, P.body, 4, 4);
+      px(g, x + 1, by - 9, P.edge, 1, 4);
+      px(g, x - 5, by - 11, P.pack, 3, 7);
+      px(g, x, by - 11, P.body, 2, 2);
+      px(g, x - 1, by - 12, P.helm, 4, 1);
+      px(g, x - 1, by - 12, tape, 1, 1);
+      px(g, x + 2, by - 9, RIFLE, 1, 4);
+      if (m.arm) drawArm(x, by, m.arm.kind, m.arm.ms);
+      if (i === YOU - 1 && S.sig) drawArm(x, by, S.sig.kind, S.sig.ms);
     }
 
     function drawFile() {
-      for (let i = N_MEN - 1; i >= 0; i--) drawMan(i);
-      const x = Math.round(toSx(me().x));
-      const top = ['knee', 'edge', 'crossed'].includes(S.my) && !S.moving ? G - 13 : G - 15;
+      for (let i = N_MEN - 1; i >= 0; i--) if (i !== YOU) drawMan(i);
+    }
+
+    function drawMe() {
+      drawMan(YOU);
+      const x = toSx(me().x);
+      const bob = S.moving && strideFrame(YOU) % 2 ? -1 : 0;
+      const top = ['knee', 'edge', 'crossed'].includes(S.my) && !S.moving ? G - 13 : G - 15 + bob;
       px(g, x - 1, top, ACCENT, 3, 1);
       px(g, x, top + 1, ACCENT, 1, 1);
     }
@@ -833,20 +928,58 @@ export function runCrucibleNight(container, character) {
     const IW = 46;
     const IH = 32;
 
+    function insetText(text, y, color) {
+      drawPixelText(g, text, IX + Math.round((IW - textWidth(text)) / 2), IY + y, color);
+    }
+
+    /** Trail specks that rush toward you while you walk. */
+    function drawInsetTrail() {
+      for (let i = 0; i < 6; i++) {
+        const p = (((me().x / 3 + i / 6) % 1) + 1) % 1;
+        const side = i % 2 ? 1 : -1;
+        const x = IX + IW / 2 + side * (8 + p * 13);
+        const y = IY + 16 + p * 13;
+        px(g, x, y, p > 0.5 ? '#6a6650' : '#44423a', p > 0.6 ? 2 : 1, 1);
+      }
+    }
+
+    function drawLostInset() {
+      const waiting = S.mode === 'wait';
+      const gp = gap();
+      if (waiting) {
+        insetText('FILE IS', 4, ACCENT);
+        insetText('WAITING', 11, ACCENT);
+      } else {
+        insetText('LOST HIM', 4, RED);
+        insetText(S.mode === 'lost' ? 'KEEP GOING' : 'CLOSE UP', 11, GREY);
+      }
+      insetText(`${Math.round(gp)}M AHEAD`, 18, TXT);
+      // You (yellow) closing on him (green)
+      const x0 = IX + 5;
+      const span = IW - 14;
+      px(g, x0, IY + 27, '#2a2a3a', span + 3, 1);
+      px(g, x0 + span, IY + 26, GLOW, 3, 3);
+      const k = clamp((gp - REJOIN_GAP) / 12, 0, 1);
+      px(g, x0 + span - 4 - Math.round(k * (span - 4)), IY + 26, ACCENT, 3, 3);
+    }
+
     function drawInset() {
       px(g, IX, IY, EYE, IW, IH);
       px(g, IX + 1, IY + 1, '#05070e', IW - 2, IH - 2);
       if (asleep()) return;
       const vis = visibility();
       if (vis <= 0) {
-        drawPixelText(g, 'LOST HIM', IX + Math.round((IW - textWidth('LOST HIM')) / 2), IY + 13, RED);
+        drawLostInset();
         return;
       }
+      drawInsetTrail();
       const a = ahead();
       const kneel = a.kneel;
       const bob = a.v > 0.15 && !kneel ? Math.floor(t / 260) % 2 : 0;
-      const ox = IX + 2;
-      const oy = IY + 1 + (kneel ? 4 : 0) + bob;
+      const f = strideFrame(YOU);
+      const sway = S.moving ? [1, 0, -1, 0][f] : 0;
+      const ox = IX + 2 + sway;
+      const oy = IY + 1 + (kneel ? 4 : 0) + bob + (S.moving && f % 2 === 0 ? 1 : 0);
       const q = (ux, uy, w, h, c) => px(g, ox + ux * 3, oy + uy * 3, c, w * 3, h * 3);
       g.save();
       g.beginPath();
@@ -918,6 +1051,22 @@ export function runCrucibleNight(container, character) {
         drawPixelText(g, `LOST ${S.breaks} OF ${BREAK_LIMIT}`, 70, 2, S.breaks ? RED : TXT);
         drawPixelText(g, `NODS ${S.nods} OF ${NOD_LIMIT}`, 70, 9, S.nods ? RED : TXT);
       }
+      if (S.moving) {
+        const hurry = gap() > HURRY_GAP && !S.cross;
+        drawPixelText(g, hurry ? 'HURRY' : 'MOVING', 70, 16, hurry ? ACCENT : GO);
+        const lit = strideFrame(YOU) % 2;
+        for (let c = 0; c < 2; c++) {
+          const cx = 100 + c * 5;
+          const col = c === lit ? GO : '#2e5a3a';
+          px(g, cx, 16, col, 1, 1);
+          px(g, cx + 1, 17, col, 1, 1);
+          px(g, cx + 2, 18, col, 1, 1);
+          px(g, cx + 1, 19, col, 1, 1);
+          px(g, cx, 20, col, 1, 1);
+        }
+      } else {
+        drawPixelText(g, 'STOPPED', 70, 16, GREY);
+      }
 
       const [key] = advice();
       const blink = Math.floor(t / 250) % 2 ? ACCENT : '#fff6c0';
@@ -970,7 +1119,13 @@ export function runCrucibleNight(container, character) {
       drawWorld();
       drawFile();
       drawNight();
+      drawMe();
       g.restore();
+      if (broken() && visibility() > 0) {
+        const label = S.mode === 'wait' ? 'WAITING FOR YOU' : 'CLOSE UP';
+        const lx = clamp(toSx(ahead().x) * 2 - textWidth(label) / 2, 2, W - textWidth(label) - 2);
+        drawPixelText(g, label, lx, 36, ACCENT);
+      }
       if (practice && S.road) {
         const sx = Math.round(toSx((S.road.r0 + S.road.r1) / 2) * 2 - textWidth('ROAD') / 2);
         if (sx > -20 && sx < W) drawPixelText(g, 'ROAD', sx, 52, TXT);
@@ -1038,6 +1193,8 @@ export function runCrucibleNight(container, character) {
     function end(reason) {
       if (S.over) return;
       S.over = true;
+      S.moving = false;
+      for (const m of S.men) m.v = 0;
       held.KeyW = false;
       if (practice) {
         speak('GOOD. NOW FOR REAL.', 1600, EYE, YOU - 1);
