@@ -1,13 +1,13 @@
 {
-  "tileWidth": 16,
-  "tileHeight": 16,
+  "tileWidth": 32,
+  "tileHeight": 32,
   "worldUnitsPerTexture": 2,
   "characterPixelScale": 2,
   "characterSizes": {
-    "recruit": { "width": 24, "height": 36 },
-    "npc": { "width": 32, "height": 48 }
+    "recruit": { "width": 48, "height": 72 },
+    "npc": { "width": 64, "height": 96 }
   },
-  "renderNotes": "Textures are authored at low resolution and upscaled with nearest-neighbor filtering. Ground tiles are square top-down textures; the isometric look comes from the fixed orthographic camera (yaw 45deg, pitch atan(0.5) for a 2:1 dimetric view). Buildings and the recruit are camera-facing billboards.",
+  "renderNotes": "Textures are authored at 32px ground tiles and 48px buildings, then drawn with nearest-neighbor filtering. Ground tiles are square top-down textures; the isometric look comes from the fixed orthographic camera (yaw 45deg, pitch atan(0.5) for a 2:1 dimetric view). Buildings and the recruit are camera-facing billboards. Author sprites in flat colors: src/art/spriteShading.js and src/maps/mapLighting.js add highlights and shadows at runtime from a sun at the upper left.",
   "categories": ["ground", "building", "activity", "recruit", "npc"],
   "naming": "{category}/{id}",
   "palette": {

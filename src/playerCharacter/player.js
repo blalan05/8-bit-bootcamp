@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { createRecruitSprite, applyAppearanceToSprite } from '../character/appearance.js';
 import { BASE_STAT, dexterityToWalkSpeedMultiplier } from '../character/stats.js';
 import { ISO_YAW } from '../art/assetLoader.js';
+import { createBlobShadow } from '../maps/mapLighting.js';
 import { getAilmentWalkMultiplier } from '../campaign/ailments.js';
 
 /** Base world units per second at average dexterity (10) */
@@ -20,6 +21,7 @@ export class Player extends THREE.Group {
     this.sprite = createRecruitSprite(character);
     this.sprite.rotation.y = ISO_YAW; // billboard faces the fixed isometric camera
     this.add(this.sprite);
+    this.add(createBlobShadow(0.42));
 
     this.position.set(5, 0, 5);
 

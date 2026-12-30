@@ -12,7 +12,7 @@ export const WWII_OPERATIONS = [
       {
         id: 'o1d1',
         title: 'Ship Out',
-        briefing: 'Report to the Transport Ship. The 1st Marine Division is bound for Guadalcanal. Stand by for final orders before the Higgins boats launch.',
+        briefing: 'Report to the Transport Ship. Check your combat load. What you need first comes out first. Then stand by for the Higgins boats.',
         locationName: 'Transport Ship',
         activityId: 'shipOut',
         stats: ['leadership', 'intelligence']
@@ -53,11 +53,11 @@ export const WWII_OPERATIONS = [
       },
       {
         id: 'o2d2',
-        title: 'Dig In',
-        briefing: 'Report to the Foxhole Line. Every Marine digs. Establish fighting positions along the perimeter before the counterattack comes.',
-        locationName: 'Foxhole Line',
-        activityId: 'foxholeDig',
-        stats: ['strength', 'endurance']
+        title: 'Weapons Maintenance',
+        briefing: 'Report to the Supply Dump. Salt air and jungle grit foul a rifle overnight. Clear it, field strip it, and pass the functions check before the next fight.',
+        locationName: 'Supply Dump',
+        activityId: 'fieldStrip',
+        stats: ['intelligence', 'dexterity']
       },
       {
         id: 'o2d3',
@@ -88,10 +88,26 @@ export const WWII_OPERATIONS = [
       {
         id: 'o3d2',
         title: 'River Crossing',
-        briefing: 'Report to the River Crossing. The patrol must cross under fire. Vault, crawl, and climb — do not break formation.',
+        briefing: 'Report to the River Crossing. Run the lane on your own first: vault, crawl, and climb before the fire team follows.',
+        locationName: 'River Crossing',
+        activityId: 'obstacleCourse',
+        stats: ['dexterity']
+      },
+      {
+        id: 'o3d5',
+        title: 'Fire Team Crossing',
+        briefing: 'Report to the River Crossing. Same lane, now as a fire team. Help the next man over. The team finishes when the last man crosses.',
         locationName: 'River Crossing',
         activityId: 'obstacleRun',
-        stats: ['dexterity', 'strength']
+        stats: ['dexterity', 'leadership']
+      },
+      {
+        id: 'o3d6',
+        title: 'Gear in the Water',
+        briefing: 'Report to the River Crossing. A Marine goes in with full kit. Shed the gear on one breath and surface with your rifle.',
+        locationName: 'River Crossing',
+        activityId: 'gearShed',
+        stats: ['dexterity', 'endurance']
       },
       {
         id: 'o3d3',
@@ -169,7 +185,7 @@ export const WWII_OPERATIONS = [
       {
         id: 'o5d3',
         title: 'Mail from Home',
-        briefing: 'Report to the Command Tent. Letters from home hit different out here. Choose how you handle what arrives.',
+        briefing: 'Report to the Command Tent. Mail catches up with the company. Sound off on your name, then share what came from home.',
         locationName: 'Command Tent',
         activityId: 'mailCall',
         stats: ['leadership', 'intelligence']
@@ -233,11 +249,11 @@ export const WWII_OPERATIONS = [
       },
       {
         id: 'o7d2',
-        title: 'Black Sand',
-        briefing: 'Report to the Black Sand Beach. Dig in on the ash — every scoop exposes you to fire from the high ground.',
-        locationName: 'Black Sand Beach',
-        activityId: 'foxholeDig',
-        stats: ['strength', 'endurance']
+        title: 'Buddy Aid on the Beach',
+        briefing: 'Report to the Field Hospital. Marines are coming off the black sand. Drag the casualty to cover, then treat in MARCH order.',
+        locationName: 'Field Hospital',
+        activityId: 'buddyAid',
+        stats: ['intelligence']
       },
       {
         id: 'o7d3',
@@ -280,6 +296,14 @@ export const WWII_OPERATIONS = [
         locationName: 'Supply Line',
         activityId: 'mortarBracket',
         stats: ['intelligence', 'dexterity']
+      },
+      {
+        id: 'o8d4',
+        title: 'Ammo Resupply',
+        briefing: 'Report to the Supply Line. Hump ammo and rations to the caves under time pressure. Every crate counts.',
+        locationName: 'Supply Line',
+        activityId: 'supplyRun',
+        stats: ['endurance', 'strength']
       }
     ]
   },
@@ -299,10 +323,10 @@ export const WWII_OPERATIONS = [
       {
         id: 'o9d2',
         title: 'Climb Suribachi',
-        briefing: 'Report to the Mt. Suribachi Slope. Force the pace up the mountain under fire. Keep your stride in the green band.',
+        briefing: 'Report to the Mt. Suribachi Slope. Climb the volcanic face. Missed grips cost you height. Then cross the ridgeline.',
         locationName: 'Mt. Suribachi Slope',
-        activityId: 'paceRunner',
-        stats: ['endurance']
+        activityId: 'highObstacle',
+        stats: ['strength', 'dexterity']
       },
       {
         id: 'o9d3',

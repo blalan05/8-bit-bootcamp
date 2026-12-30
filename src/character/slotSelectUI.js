@@ -3,7 +3,8 @@ import { getBackgroundById } from './createCharacter.js';
 import { getMeta } from '../campaign/metaProgress.js';
 import { showLocker } from '../campaign/lockerUI.js';
 import { getCampaignForCharacter } from '../campaigns/campaignRegistry.js';
-import { rankedName } from '../campaign/rank.js';
+import { getRecruitAvatarUrl } from './appearance.js';
+import { displayRank, ensureRank } from '../campaign/rank.js';
 import { escapeHtml } from '../ui/html.js';
 
 function createConfirmDialog(message, { confirmLabel = 'Confirm', cancelLabel = 'Cancel' } = {}) {
@@ -83,6 +84,19 @@ function campaignProgress(character) {
   return `Day ${character.bootDay ?? 0}`;
 }
 
+/** Portrait with the current rank pinned to its corner. Sandbox saves have no rank. */
+function slotAvatar(character) {
+  const rank = displayRank(ensureRank(character));
+  const rankBadge = rank
+    ? `<span class="slot-rank" title="${rank.title} (E-${rank.grade})">${rank.abbr}</span>`
+    : '';
+  return `
+    <span class="slot-avatar">
+      <img class="slot-avatar-img" src="${getRecruitAvatarUrl(character)}" alt="" draggable="false">
+      ${rankBadge}
+    </span>`;
+}
+
 /**
  * @returns {Promise<{ type: 'continue', character: object, slotIndex: number } | { type: 'create', slotIndex: number }>}
  */
@@ -131,9 +145,12 @@ export function showSlotSelect() {
         return `
           <div class="slot-row${selected}">
             <button type="button" class="slot-card slot-card--filled" data-slot="${i}" role="option">
-              <span class="slot-label">Slot ${i + 1} ${modeBadge(char)} ${campaignBadge(char)}</span>
-              <span class="slot-name">${escapeHtml(rankedName(char))}</span>
-              <span class="slot-meta">${progress} · ${bg.name}</span>
+              ${slotAvatar(char)}
+              <span class="slot-info">
+                <span class="slot-label">Slot ${i + 1} ${modeBadge(char)} ${campaignBadge(char)}</span>
+                <span class="slot-name">${escapeHtml(char.name)}</span>
+                <span class="slot-meta">${progress} · ${bg.name}</span>
+              </span>
             </button>
             <button type="button" class="btn btn-danger slot-reset-btn" data-slot="${i}" aria-label="Reset save slot ${i + 1}">Reset</button>
           </div>`;

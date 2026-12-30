@@ -85,6 +85,8 @@ export const ACTIVITY_REGISTRY = {
     title: 'Weapons Maintenance',
     subtitle: 'Armoury — M16A4 field strip',
     intro: 'Clear, field strip, reassemble and functions check your M16A4 on the mat. <strong>A</strong> / <strong>D</strong> select a part (or click it), <strong>Space</strong> to work it. Wrong part costs time; touching a takedown pin before the weapon is cleared is a safety violation.',
+    fieldIntro: 'Clear, field strip, reassemble and functions check the rifle on the mat. <strong>A</strong> / <strong>D</strong> select a part (or click it), <strong>Space</strong> to work it. Wrong part costs time; touching a takedown pin before the weapon is cleared is a safety violation.',
+    fieldTagline: 'field strip',
     run: runFieldStrip
   },
   swimStrokes: {
@@ -97,6 +99,8 @@ export const ACTIVITY_REGISTRY = {
     title: 'Gear Shed',
     subtitle: 'Pool — deep end, one breath',
     intro: 'Go under in helmet, pack, flak and rifle. Shed the gear on one breath and surface with your rifle. <strong>Helmet:</strong> <strong>I</strong> reach the chinstrap, hold <strong>Space</strong> to unbuckle, <strong>I</strong> push it off. <strong>Pack:</strong> <strong>J</strong>/<strong>L</strong> pop the straps (pack before flak). <strong>Flak:</strong> <strong>K</strong> reach the Velcro, hold <strong>Space</strong> to rip it, <strong>K</strong> shrug it off. <strong>Surface:</strong> hold <strong>Space</strong> to grip the rifle and kick up with <strong>W</strong>. Calm is fast: rushing burns air.',
+    fieldIntro: 'Go under in full kit. Shed the gear on one breath and surface with your rifle. <strong>Helmet:</strong> <strong>I</strong> reach the chinstrap, hold <strong>Space</strong> to unbuckle, <strong>I</strong> push it off. <strong>Pack:</strong> <strong>J</strong>/<strong>L</strong> pop the straps (pack before flak). <strong>Flak:</strong> <strong>K</strong> reach the Velcro, hold <strong>Space</strong> to rip it, <strong>K</strong> shrug it off. <strong>Surface:</strong> hold <strong>Space</strong> to grip the rifle and kick up with <strong>W</strong>. Calm is fast: rushing burns air.',
+    fieldTagline: 'one breath, full kit',
     run: runGearShed
   },
   logTeamLift: {
@@ -109,6 +113,8 @@ export const ACTIVITY_REGISTRY = {
     title: 'Obstacle Course',
     subtitle: 'Obstacle Course — run the lane on your own',
     intro: 'Your recruit runs on his own. At each obstacle a key box appears: press that key when it turns <strong>green</strong>. At the wire, the high wall and the rope, alternate the two keys shown to get through.',
+    fieldIntro: 'Run the lane on your own. At each obstacle a key box appears: press that key when it turns <strong>green</strong>. At the wire, the high wall and the rope, alternate the two keys shown to get through.',
+    fieldTagline: 'run the lane on your own',
     run: runObstacleCourse
   },
   obstacleRun: {
@@ -133,6 +139,8 @@ export const ACTIVITY_REGISTRY = {
     title: 'MCMAP Intro',
     subtitle: 'MCMAP Pit — Tan Belt',
     intro: 'Tan Belt in the pit. <strong>Training period</strong> first: the instructor demonstrates each technique, then you rep it by the numbers and at combat speed until you have it: <strong>J</strong> jab, <strong>L</strong> cross, <strong>K</strong> hook, <strong>I</strong> uppercut, <strong>W</strong> high block, <strong>S</strong> low block, <strong>Space</strong> back breakfall. Then the <strong>graded drill</strong>: strikes on his call, combos, blocks (do not flinch at feints) and breakfalls. Dexterity sets your timing; strength is your power; what you learned adds snap.',
+    fieldIntro: 'Sustainment in the pit. <strong>Training period</strong> first: the instructor demonstrates each technique, then you rep it by the numbers and at combat speed until you have it: <strong>J</strong> jab, <strong>L</strong> cross, <strong>K</strong> hook, <strong>I</strong> uppercut, <strong>W</strong> high block, <strong>S</strong> low block, <strong>Space</strong> back breakfall. Then the <strong>graded drill</strong>: strikes on his call, combos, blocks (do not flinch at feints) and breakfalls. Dexterity sets your timing; strength is your power; what you learned adds snap.',
+    fieldTagline: 'strikes, blocks, breakfalls',
     run: runMcmapSpar
   },
   pugilDuel: {
@@ -215,26 +223,26 @@ export const ACTIVITY_REGISTRY = {
   },
   finalDrill: {
     title: 'Final Drill Eval',
-    subtitle: 'Parade Deck — from memory',
-    intro: 'Execute the full command sequence from memory. <strong>A</strong> left face · <strong>D</strong> right face · <strong>S</strong> about face / halt · <strong>W</strong> forward march.',
+    subtitle: 'Parade Deck — on the call',
+    intro: 'Stand fast on the preparatory command. Execute on the <strong>next step</strong> after the command of execution. At the halt: <strong>A</strong> left, <strong>D</strong> right, <strong>S</strong> about, <strong>W</strong> march. On the march: <strong>J</strong> column left, <strong>L</strong> column right, <strong>I</strong> to the rear, <strong>K</strong> halt.',
     run: runFinalDrill
   },
   billetBoard: {
     title: "Battalion Commander's Inspection",
-    subtitle: 'Company Office — billet board',
-    intro: 'Answer rapid-fire knowledge questions with composure.',
+    subtitle: 'Company Office — inspection',
+    intro: 'Wait until he finishes, then sound off with <strong>1</strong> to <strong>4</strong>. <strong>S</strong> looks back. Eyes front while the hatch is open.',
     run: runBilletBoard
   },
   familyDay: {
     title: 'Family Day',
-    subtitle: 'Family Day — epilogue',
-    intro: 'Walk your family through the depot. Show them who you became.',
+    subtitle: 'Family Day — the depot',
+    intro: '<strong>A</strong> and <strong>D</strong> walk. Your family follows. Stay close. At a stop, <strong>1</strong> to <strong>4</strong> answer. Be back at the gate before liberty ends.',
     run: runFamilyDay
   },
   graduationParade: {
     title: 'Graduation Parade',
     subtitle: 'Parade Deck — EGA ceremony',
-    intro: 'Final drill performance. <strong>I</strong> present arms · <strong>K</strong> order arms · <strong>D</strong> eyes right · <strong>W</strong> march · <strong>S</strong> halt · <strong>Enter</strong> for the Eagle, Globe, and Anchor.',
+    intro: 'Stand fast on the preparatory command. Execute on the <strong>next step</strong>. <strong>W</strong> march, <strong>K</strong> halt. On the march: <strong>D</strong> eyes right, <strong>A</strong> ready front. At the halt: <strong>S</strong> open ranks, <strong>Space</strong> receives the Eagle, Globe, and Anchor, <strong>D</strong> dismissed.',
     run: runGraduationParade
   },
   missionBriefing: {
@@ -381,25 +389,31 @@ export const ACTIVITY_REGISTRY = {
     title: 'High Obstacle Course',
     subtitle: 'Confidence Course — Stairway to Heaven and Slide for Life',
     intro: 'Climb a 30 ft log ladder: <strong>J</strong> (left hand) and <strong>L</strong> (right hand) when the box turns <strong>green</strong> as your sway brings that hand to the rung. Wrong hand or too early and you slip a rung. <strong>I</strong> swings you over the top, <strong>K</strong> climbs down. Then cross the pool hand over hand on the Slide for Life: steady <strong>J</strong>/<strong>L</strong>, because rushing makes you sway into the water.',
+    fieldIntro: 'Climb the ladder: <strong>J</strong> (left hand) and <strong>L</strong> (right hand) when the box turns <strong>green</strong> as your sway brings that hand to the rung. Wrong hand or too early and you slip a rung. <strong>I</strong> swings you over the top, <strong>K</strong> climbs down. Then cross hand over hand: steady <strong>J</strong>/<strong>L</strong>, because rushing makes you sway and fall.',
+    fieldTagline: 'climb, then cross',
     run: runHighObstacle
   },
   rappelTower: {
     title: 'Rappelling',
     subtitle: 'Rappell Course — controlled descent',
     intro: 'Down the tower in bounces: <strong>Space</strong> kick out, <strong>K</strong> release the brake hand as you swing out, <strong>K</strong> brake before your feet hit the wall. Call "ON RAPPEL" and "OFF RAPPEL" with <strong>Space</strong>.',
+    fieldIntro: 'Down the wall in bounces: <strong>Space</strong> kick out, <strong>K</strong> release the brake hand as you swing out, <strong>K</strong> brake before your feet hit. Call "ON RAPPEL" and "OFF RAPPEL" with <strong>Space</strong>.',
+    fieldTagline: 'controlled descent',
     run: runRappelTower
   },
   gasChamber: {
     title: 'Gas Chamber',
     subtitle: 'Gas Chamber — don, clear and check in 9 seconds',
     intro: 'Hold your breath (<strong>Space</strong>), seat the mask (<strong>E</strong>), straps (<strong>W</strong>), clear (<strong>C</strong>), check (<strong>K</strong>), breathe. Then break the seal, unmask and sound off before you walk out.',
+    fieldIntro: 'Mask drill before the line. Hold your breath (<strong>Space</strong>), seat the mask (<strong>E</strong>), straps (<strong>W</strong>), clear (<strong>C</strong>), check (<strong>K</strong>), breathe. Then break the seal, unmask and sound off before you walk out.',
+    fieldTagline: 'don, clear, and check',
     run: runGasChamber
   },
   mailCall: {
     title: 'Mail Call',
     subtitle: 'Barracks — names, then the box',
     intro: '<strong>Space</strong> sounds off only on your name. Then <strong>A</strong> / <strong>D</strong> face a Marine, <strong>Space</strong> hands a cookie, <strong>W</strong> closes the box. The one with no letter gets two.',
-    fieldIntro: 'Mail catches up with the unit. Choose how you handle what arrives.',
+    fieldIntro: 'Mail catches up with the unit. <strong>Space</strong> sounds off only on your name. Then <strong>A</strong> / <strong>D</strong> face a Marine, <strong>Space</strong> hands a cookie, <strong>W</strong> closes the box. The one with no letter gets two.',
     run: runMailCall
   },
   fieldDay: {
@@ -411,7 +425,7 @@ export const ACTIVITY_REGISTRY = {
   shipOut: {
     title: 'Ship Out',
     subtitle: 'Transport Ship — boats away',
-    intro: 'Execute every command before the unit moves out.',
+    intro: '<strong>A</strong> and <strong>D</strong> pick from the pile. <strong>Space</strong> packs. What you need first comes out first: water, ammunition, first aid, comms. Then stand fast and <strong>Space</strong> on boats away.',
     run: runShipOut
   },
   beachLanding: {

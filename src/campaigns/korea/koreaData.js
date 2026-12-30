@@ -54,10 +54,18 @@ export const KOREA_OPERATIONS = [
       {
         id: 'k2d2',
         title: 'Take the Field',
-        briefing: 'Report to Kimpo Airfield. Assault the runways under fire. Vault, crawl, and climb — do not break formation.',
+        briefing: 'Report to Kimpo Airfield. Run the lane on your own first: vault, crawl, and climb before the fire team follows.',
+        locationName: 'Kimpo Airfield',
+        activityId: 'obstacleCourse',
+        stats: ['dexterity']
+      },
+      {
+        id: 'k2d4',
+        title: 'Fire Team Assault',
+        briefing: 'Report to Kimpo Airfield. Same lane, now as a fire team. Help the next man over. The team finishes when the last man crosses.',
         locationName: 'Kimpo Airfield',
         activityId: 'obstacleRun',
-        stats: ['dexterity', 'strength']
+        stats: ['dexterity', 'leadership']
       },
       {
         id: 'k2d3',
@@ -77,9 +85,9 @@ export const KOREA_OPERATIONS = [
       {
         id: 'k3d1',
         title: 'Cross Under Fire',
-        briefing: 'Report to the Han River. The regiment crosses under fire. Vault, crawl, and climb — keep moving.',
+        briefing: 'Report to the Han River. A Marine goes in with full kit. Shed the gear on one breath and surface with your rifle.',
         locationName: 'Han River',
-        activityId: 'obstacleRun',
+        activityId: 'gearShed',
         stats: ['dexterity', 'endurance']
       },
       {
@@ -128,6 +136,14 @@ export const KOREA_OPERATIONS = [
         locationName: 'Seoul Streets',
         activityId: 'rifleQual',
         stats: ['dexterity', 'intelligence']
+      },
+      {
+        id: 'k4d4',
+        title: 'Weapons Maintenance',
+        briefing: 'Report to the Supply Dock. Street dust and river spray foul a rifle. Clear it, field strip it, and pass the functions check.',
+        locationName: 'Supply Dock',
+        activityId: 'fieldStrip',
+        stats: ['intelligence', 'dexterity']
       }
     ],
     sideQuests: [
@@ -142,7 +158,7 @@ export const KOREA_OPERATIONS = [
       {
         id: 'k5d1',
         title: 'Mail from Home',
-        briefing: 'Report to the Command Post. Letters from home before the march north. Choose how you handle what arrives.',
+        briefing: 'Report to the Command Post. Mail catches up before the march north. Sound off on your name, then share what came from home.',
         locationName: 'Command Post',
         activityId: 'mailCall',
         stats: ['leadership', 'intelligence']
@@ -214,11 +230,11 @@ export const KOREA_OPERATIONS = [
       },
       {
         id: 'k7d2',
-        title: 'Pass at Night',
-        briefing: 'Report to Fox Hill. Chinese probes in the dark — spot movement before they overrun the pass.',
-        locationName: 'Fox Hill',
-        activityId: 'nightWatch',
-        stats: ['dexterity', 'intelligence']
+        title: 'Rappel the Pass',
+        briefing: 'Report to Toktong Pass. The slope is ice. Kick out, release, brake: control the descent with your brake hand.',
+        locationName: 'Toktong Pass',
+        activityId: 'rappelTower',
+        stats: ['dexterity']
       },
       {
         id: 'k7d3',
@@ -258,6 +274,14 @@ export const KOREA_OPERATIONS = [
         locationName: 'Warming Tents',
         activityId: 'weaponsCold',
         stats: ['dexterity', 'intelligence']
+      },
+      {
+        id: 'k8d4',
+        title: 'Buddy Aid',
+        briefing: 'Report to the Aid Station. Marines are coming off the line. Drag the casualty to cover, then treat in MARCH order.',
+        locationName: 'Aid Station',
+        activityId: 'buddyAid',
+        stats: ['intelligence']
       }
     ],
     sideQuests: [

@@ -31,7 +31,14 @@ import { syncTouchClass } from './campaign/activities/lib/touchPad.js';
 syncTouchClass();
 
 /** Internal render resolution divisor — bigger = chunkier pixels */
-const PIXEL_SCALE = 3;
+const PIXEL_SCALE = 1.5;
+
+function renderSize() {
+  return {
+    width: Math.max(1, Math.round(window.innerWidth / PIXEL_SCALE)),
+    height: Math.max(1, Math.round(window.innerHeight / PIXEL_SCALE))
+  };
+}
 /** Vertical world units visible on screen */
 const FRUSTUM_SIZE = 24;
 /** Horizontal world units always visible; only tall portrait screens grow the frustum to keep it */
@@ -227,7 +234,8 @@ function startGame(character) {
 
   renderer = new THREE.WebGLRenderer();
   renderer.setPixelRatio(1);
-  renderer.setSize(window.innerWidth / PIXEL_SCALE, window.innerHeight / PIXEL_SCALE, false);
+  const startSize = renderSize();
+  renderer.setSize(startSize.width, startSize.height, false);
   renderer.domElement.classList.add('game-canvas');
   document.body.appendChild(renderer.domElement);
 
@@ -411,7 +419,8 @@ function fitFrustum() {
 
 function onResize() {
   fitFrustum();
-  renderer.setSize(window.innerWidth / PIXEL_SCALE, window.innerHeight / PIXEL_SCALE, false);
+  const size = renderSize();
+  renderer.setSize(size.width, size.height, false);
 }
 
 boot();

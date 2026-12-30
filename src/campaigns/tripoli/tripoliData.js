@@ -32,6 +32,14 @@ export const TRIPOLI_OPERATIONS = [
         locationName: 'The Caravan',
         activityId: 'paceRunner',
         stats: ['endurance']
+      },
+      {
+        id: 't1d4',
+        title: 'Weapons Maintenance',
+        briefing: 'Report to the Supply Cache. Sand and salt foul a musket overnight. Clear the weapon, field strip it, and pass the functions check.',
+        locationName: 'Supply Cache',
+        activityId: 'fieldStrip',
+        stats: ['intelligence', 'dexterity']
       }
     ],
     sideQuests: [
@@ -195,10 +203,18 @@ export const TRIPOLI_OPERATIONS = [
       {
         id: 't6d3',
         title: 'Through the Breach',
-        briefing: 'Report to The Breach. Assault through the breach under fire. Vault, crawl, and climb — keep moving.',
+        briefing: 'Report to The Breach. Run the lane on your own first: vault, crawl, and climb before the fire team follows.',
+        locationName: 'The Breach',
+        activityId: 'obstacleCourse',
+        stats: ['dexterity']
+      },
+      {
+        id: 't6d4',
+        title: 'Fire Team Breach',
+        briefing: 'Report to The Breach. Same lane, now as a fire team. Help the next man over. The team finishes when the last man crosses.',
         locationName: 'The Breach',
         activityId: 'obstacleRun',
-        stats: ['dexterity', 'strength']
+        stats: ['dexterity', 'leadership']
       }
     ]
   },
@@ -256,11 +272,11 @@ export const TRIPOLI_OPERATIONS = [
       },
       {
         id: 't8d3',
-        title: 'Secure the Walls',
-        briefing: 'Report to Water Gate. Dig in and establish fighting positions along the fortress walls.',
-        locationName: 'Water Gate',
-        activityId: 'foxholeDig',
-        stats: ['strength', 'endurance']
+        title: 'Scale the Ramparts',
+        briefing: 'Report to Ramparts. Climb the fortress wall. Missed grips cost you height.',
+        locationName: 'Ramparts',
+        activityId: 'highObstacle',
+        stats: ['strength', 'dexterity']
       }
     ]
   },
@@ -319,7 +335,7 @@ export const TRIPOLI_OPERATIONS = [
       {
         id: 't10d3',
         title: 'Word from the Fleet',
-        briefing: 'Report to Command Tent. Mail from the Argus and Constitution — read what the fleet sends.',
+        briefing: 'Report to Command Tent. Mail from the fleet catches up with the column. Sound off on your name, then share what came from home.',
         locationName: 'Command Tent',
         activityId: 'mailCall',
         stats: ['leadership']

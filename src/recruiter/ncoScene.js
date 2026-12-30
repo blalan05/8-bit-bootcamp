@@ -34,7 +34,8 @@ export class NcoScene {
     const ncoSlot = container.querySelector('#station-nco');
     const canvas = rasterizeSprite('npc/nco');
     canvas.className = 'station-nco-sprite';
-    const displayScale = 4;
+    // Fixed on-screen height so the sprite fits the 200px room at any source resolution
+    const displayScale = 192 / canvas.height;
     canvas.style.width = `${canvas.width * displayScale}px`;
     canvas.style.height = `${canvas.height * displayScale}px`;
     ncoSlot.appendChild(canvas);

@@ -8,12 +8,37 @@
 
 import * as THREE from 'three';
 import { getTileBounds } from './mapParser.js';
-import { getTileMaterial, getBillboardMaterial, getManifestDefault, ISO_YAW } from '../art/assetLoader.js';
+import { getTileMaterial, getBillboardMaterial, getManifestDefault, getSpriteDefinition, ISO_YAW } from '../art/assetLoader.js';
+import { getFootGap } from '../art/spriteShading.js';
 
 /** World units covered by one texture repetition (matches artBible.worldUnitsPerTexture) */
 const TEXTURE_WORLD_UNITS = 2;
 const ACTIVITY_PATCH_SIZE = 6;
 const BUILDING_SPRITE_SIZE = 4;
+
+function buildingSize(obj) {
+  const size = obj.size ?? { x: BUILDING_SPRITE_SIZE, y: BUILDING_SPRITE_SIZE, z: BUILDING_SPRITE_SIZE };
+  return { width: size.x, height: Math.max(size.x, size.y) };
+}
+
+/** Sprite and world size used to draw a map object, for the lighting bake. */
+export function describeMapObject(obj, tileSize) {
+  let spriteId, width, height;
+  if (obj.type === 'building') {
+    spriteId = obj.spriteId ?? getManifestDefault('building');
+    ({ width, height } = buildingSize(obj));
+  } else if (obj.type === 'activity') {
+    spriteId = obj.spriteId ?? getManifestDefault('activity');
+    width = height = ACTIVITY_PATCH_SIZE;
+  } else if (obj.type === 'road') {
+    spriteId = obj.spriteId ?? getManifestDefault('road');
+    width = height = tileSize;
+  } else {
+    return null;
+  }
+  const def = getSpriteDefinition(spriteId);
+  return def ? { kind: obj.type, spriteId, def, width, height } : null;
+}
 
 /**
  * @typedef {Object} MapObject
@@ -80,14 +105,17 @@ export class MapTile extends THREE.Group {
 
     switch (type) {
       case 'building': {
-        const size = obj.size ?? { x: BUILDING_SPRITE_SIZE, y: BUILDING_SPRITE_SIZE, z: BUILDING_SPRITE_SIZE };
-        const height = Math.max(size.x, size.y);
+        const { width, height } = buildingSize(obj);
+        const spriteId = obj.spriteId ?? getManifestDefault('building');
         const mesh = new THREE.Mesh(
-          new THREE.PlaneGeometry(size.x, height),
-          getBillboardMaterial(obj.spriteId ?? getManifestDefault('building'))
+          new THREE.PlaneGeometry(width, height),
+          getBillboardMaterial(spriteId)
         );
+        // Sink empty rows under the sprite so its base meets the ground.
+        const def = getSpriteDefinition(spriteId);
+        const gap = (getFootGap(def) / def.height) * height;
         mesh.rotation.y = ISO_YAW;
-        mesh.position.set(localX, height / 2, localZ);
+        mesh.position.set(localX, height / 2 - gap, localZ);
         mesh.userData.object = obj;
         return mesh;
       }

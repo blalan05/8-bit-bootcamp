@@ -2,10 +2,10 @@
  * Mail Call. Squad bay the day after the Crucible. The lesson makes you wait out a wrong name,
  * sound off on yours, and hand Kim a cookie. The test is the real call: six names, then the box.
  * The Marine with no letter gets two cookies. The others get one. Leadership widens the sound-off window.
- * Field campaigns keep the choice rounds. A squad bay is the wrong room for a command tent.
+ * Field campaigns play the same call in a tent: names, then the box from home.
  */
 import { buildActivityResult } from '../../activityRegistry.js';
-import { mountGame, setMeter, createLoop, avgStatT, runChoiceRounds } from '../lib/minigameKit.js';
+import { mountGame, setMeter, createLoop, avgStatT } from '../lib/minigameKit.js';
 import { declarePadKeys } from '../lib/touchPad.js';
 import { px, clamp, recruitColors } from '../lib/pixelArt.js';
 import { drawBubble, drawPixelText, textWidth } from '../lib/diVoice.js';
@@ -44,24 +44,6 @@ const MATES = [
 const BANK = ['REEVES', 'RIVERA', 'RAMIREZ', 'ROLLINS', 'HAYES', 'HANSON', 'DIAZ', 'DUNN', 'BROOKS', 'BAKER', 'NGUYEN', 'NELSON', 'PATEL', 'PARKS', 'OWENS', 'OLSON', 'KELLY', 'KLEIN', 'OKADA', 'OLIVER', 'SANTIAGO', 'SHEPARD', 'JENSEN', 'JARVIS', 'GIBBS', 'GARCIA', 'WATSON', 'WALSH', 'YATES', 'YOUNG', 'CLARK', 'COLE', 'MURPHY', 'MOORE', 'THOMAS', 'TAYLOR', 'BURNS', 'BAILEY', 'DALE', 'DAWSON', 'LANE', 'LOPEZ', 'MARTINEZ', 'MYERS', 'WELLS', 'WHITE', 'HUGHES', 'HARPER', 'QUINN', 'POTTER', 'FROST', 'VAUGHN', 'INGRAM'];
 const FILLERS = ['HALE', 'DIAZ', 'BROOKS', 'PATEL', 'NGUYEN', 'OWENS'];
 
-const FIELD_MAIL_ROUNDS = [
-  {
-    prompt: 'A parcel from [home] arrives. Your fire team is watching.',
-    choices: ['Split it with the fire team.', 'Stash it in your pack and eat alone.', 'Leave it behind. No room to carry it.'],
-    answer: 0
-  },
-  {
-    prompt: 'A letter says things at home are falling apart.',
-    choices: ['Read it, put it away, and talk to your squad leader tonight.', 'Stop eating and sleeping over it.', 'Read it aloud to the whole line.'],
-    answer: 0
-  },
-  {
-    prompt: 'One Marine in your squad got no mail at all.',
-    choices: ['Share yours and read him the funny parts.', 'Wave your letters around.', 'Not your problem.'],
-    answer: 0
-  }
-];
-
 function esc(s) {
   return String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 }
@@ -95,23 +77,12 @@ function buildCalls(practice, pixel) {
   ];
 }
 
-async function runFieldMailCall(container, character) {
-  const home = getCharacterHometown(character)?.short ?? 'home';
-  const rounds = FIELD_MAIL_ROUNDS.map(r => ({ ...r, prompt: r.prompt.replace('[home]', home) }));
-  const r = await runChoiceRounds(container, {
-    rounds,
-    title: 'Mail Call',
-    hint: 'Word from home. Handle what arrives like a Marine'
-  });
-  return buildActivityResult(Math.max(0.65, r.score), ['leadership'], r);
-}
-
 /**
  * @param {HTMLElement} container
  * @param {object} character
  */
 export function runMailCall(container, character) {
-  if (isFieldCampaign(character)) return runFieldMailCall(container, character);
+  const field = isFieldCampaign(character);
   const who = lastOf(character?.name);
   const home = getCharacterHometown(character)?.short ?? 'home';
   const leadT = avgStatT(character, ['leadership']);
@@ -340,6 +311,15 @@ export function runMailCall(container, character) {
     }
 
     function drawRoom() {
+      if (field) {
+        px(g, 0, 0, '#6a7a4a', WW, 40);
+        px(g, 0, 0, '#4a5a32', WW, 8);
+        px(g, 6, 10, '#3a4a28', 18, 10);
+        px(g, 56, 10, '#3a4a28', 18, 10);
+        px(g, 0, 26, '#8a6f47', WW, 14);
+        px(g, 0, 26, '#6d5637', WW, 2);
+        return;
+      }
       px(g, 0, 0, WALL, WW, 40);
       px(g, 0, 0, '#ddd2bc', WW, 6);
       px(g, 4, 8, '#6e5c48', 16, 8);

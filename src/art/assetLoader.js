@@ -10,6 +10,8 @@
 import * as THREE from 'three';
 import artBible from '../../assets/art/artBible.json';
 import manifest from '../../assets/art/spriteManifest.json';
+import { shadeBuilding, shadeCharacter, shadeGround } from './spriteShading.js';
+import { applyGroundLighting } from '../maps/mapLighting.js';
 
 /** Fixed camera angles for the 2:1 dimetric view. Billboards use ISO_YAW to face the camera. */
 export const ISO_YAW = Math.PI / 4;
@@ -26,6 +28,10 @@ for (const mod of Object.values(defModules)) {
 
 export function getManifestDefault(category) {
   return manifest.defaults[category];
+}
+
+export function getSpriteDefinition(spriteId) {
+  return definitions[spriteId] ?? null;
 }
 
 function colorToCss(color) {
@@ -45,9 +51,10 @@ function cssToRgb(css) {
  * Rasterize a sprite definition to a canvas.
  * @param {string} spriteId
  * @param {Record<string, string|number>} [paletteOverrides] - palette char -> color (for recruit swaps)
+ * @param {(def: object, data: Uint8ClampedArray) => void} [shade] - optional lighting pass
  * @returns {HTMLCanvasElement}
  */
-export function rasterizeSprite(spriteId, paletteOverrides = {}) {
+export function rasterizeSprite(spriteId, paletteOverrides = {}, shade = null) {
   const def = definitions[spriteId];
   if (!def) throw new Error(`Unknown sprite: ${spriteId}`);
 
@@ -74,6 +81,7 @@ export function rasterizeSprite(spriteId, paletteOverrides = {}) {
     }
   }
 
+  shade?.(def, img.data);
   ctx.putImageData(img, 0, 0);
   return canvas;
 }
@@ -96,12 +104,12 @@ export function getTileMaterial(spriteId, repeat) {
   const key = `${spriteId}|tile|${repeat}`;
   if (materialCache.has(key)) return materialCache.get(key);
 
-  const texture = makeTexture(rasterizeSprite(spriteId));
+  const texture = makeTexture(rasterizeSprite(spriteId, {}, shadeGround));
   texture.wrapS = THREE.RepeatWrapping;
   texture.wrapT = THREE.RepeatWrapping;
   texture.repeat.set(repeat, repeat);
 
-  const material = new THREE.MeshBasicMaterial({ map: texture });
+  const material = applyGroundLighting(new THREE.MeshBasicMaterial({ map: texture }));
   material.userData.shared = true;
   materialCache.set(key, material);
   return material;
@@ -116,7 +124,7 @@ export function getBillboardMaterial(spriteId) {
   if (materialCache.has(key)) return materialCache.get(key);
 
   const material = new THREE.MeshBasicMaterial({
-    map: makeTexture(rasterizeSprite(spriteId)),
+    map: makeTexture(rasterizeSprite(spriteId, {}, shadeBuilding)),
     alphaTest: 0.5,
     side: THREE.DoubleSide
   });
@@ -125,13 +133,18 @@ export function getBillboardMaterial(spriteId) {
   return material;
 }
 
+/** Shaded recruit sprite with skin/hair/outfit palette swapped in. */
+export function rasterizeRecruit(paletteOverrides) {
+  return rasterizeSprite(manifest.defaults.recruit, paletteOverrides, shadeCharacter);
+}
+
 /**
  * Per-character recruit material with skin/hair/outfit palette swapped in.
  * Not cached — caller owns it. Use updateRecruitMaterial on appearance change.
  */
 export function createRecruitMaterial(paletteOverrides) {
   return new THREE.MeshBasicMaterial({
-    map: makeTexture(rasterizeSprite(manifest.defaults.recruit, paletteOverrides)),
+    map: makeTexture(rasterizeRecruit(paletteOverrides)),
     alphaTest: 0.5,
     side: THREE.DoubleSide
   });
@@ -139,7 +152,7 @@ export function createRecruitMaterial(paletteOverrides) {
 
 export function updateRecruitMaterial(material, paletteOverrides) {
   material.map?.dispose();
-  material.map = makeTexture(rasterizeSprite(manifest.defaults.recruit, paletteOverrides));
+  material.map = makeTexture(rasterizeRecruit(paletteOverrides));
   material.needsUpdate = true;
 }
 

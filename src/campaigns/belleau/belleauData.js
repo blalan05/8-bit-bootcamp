@@ -19,19 +19,27 @@ export const BELLEAU_OPERATIONS = [
       },
       {
         id: 'b1d2',
-        title: 'Dig In',
-        briefing: 'Report to Trenchline. Establish fighting positions before the German advance.',
-        locationName: 'Trenchline',
-        activityId: 'foxholeDig',
-        stats: ['strength', 'endurance']
+        title: 'Weapons Maintenance',
+        briefing: 'Report to Supply Dump. Mud and powder fouling stop a rifle. Clear it, field strip it, and pass the functions check.',
+        locationName: 'Supply Dump',
+        activityId: 'fieldStrip',
+        stats: ['intelligence', 'dexterity']
       },
       {
         id: 'b1d3',
-        title: 'Night Watch',
-        briefing: 'Report to Trenchline. Movement in no-man\'s-land — spot hostiles before they probe the line.',
-        locationName: 'Trenchline',
-        activityId: 'nightWatch',
-        stats: ['dexterity', 'intelligence']
+        title: 'Climb Hill 142',
+        briefing: 'Report to Hill 142. Climb the slope under fire. Missed grips cost you height.',
+        locationName: 'Hill 142',
+        activityId: 'highObstacle',
+        stats: ['strength', 'dexterity']
+      },
+      {
+        id: 'b1d4',
+        title: 'Ammo Resupply',
+        briefing: 'Report to Supply Dump. Haul ammunition to the trenchline under time pressure. Every crate counts.',
+        locationName: 'Supply Dump',
+        activityId: 'supplyRun',
+        stats: ['endurance', 'strength']
       }
     ],
     sideQuests: [
@@ -61,11 +69,11 @@ export const BELLEAU_OPERATIONS = [
       },
       {
         id: 'b2d3',
-        title: 'Casualty Collection',
-        briefing: 'Report to Aid Station. Marines are coming off the field. Triage in the correct order.',
-        locationName: 'Aid Station',
-        activityId: 'fieldMedic',
-        stats: ['intelligence']
+        title: 'Mask Drill',
+        briefing: 'Report to The Ravine. Don and clear your mask in nine seconds, break the seal on command, then unmask and sound off. Do not touch your face.',
+        locationName: 'The Ravine',
+        activityId: 'gasChamber',
+        stats: ['endurance']
       }
     ]
   },
@@ -149,10 +157,10 @@ export const BELLEAU_OPERATIONS = [
       },
       {
         id: 'b5d2',
-        title: 'Letters Home',
-        briefing: 'Report to Command Post. Write letters home after Belleau Wood. Choose your words carefully.',
+        title: 'Mail Call',
+        briefing: 'Report to Command Post. Mail catches up with the company. Sound off on your name, then share what came from home.',
         locationName: 'Command Post',
-        activityId: 'writeLetter',
+        activityId: 'mailCall',
         stats: ['leadership', 'intelligence']
       },
       {

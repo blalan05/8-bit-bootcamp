@@ -5,7 +5,9 @@
  */
 
 import { parseMaps } from './mapParser.js';
-import { MapTile } from './mapTile.js';
+import { MapTile, describeMapObject } from './mapTile.js';
+import { buildGroundLighting, clearGroundLighting, createMapSkirt, disposeMapSkirt } from './mapLighting.js';
+import { getManifestDefault } from '../art/assetLoader.js';
 
 export class TileLoader {
   /**
@@ -23,6 +25,7 @@ export class TileLoader {
     this.loadedTiles = new Map();
     /** @type {string} Current map name */
     this.currentMapName = null;
+    this.skirt = null;
   }
 
   /**
@@ -35,6 +38,14 @@ export class TileLoader {
 
     const parsedMap = this.getParsedMap();
     if (!parsedMap) return;
+    if (!this.skirt) {
+      buildGroundLighting(parsedMap, {
+        groundId: getManifestDefault('ground'),
+        describe: obj => describeMapObject(obj, parsedMap.tileSize)
+      });
+      this.skirt = createMapSkirt(parsedMap);
+      this.parent.add(this.skirt);
+    }
     for (let tileZ = 0; tileZ < parsedMap.tilesZ; tileZ++) {
       for (let tileX = 0; tileX < parsedMap.tilesX; tileX++) {
         this.loadTile(tileX, tileZ, parsedMap);
@@ -74,5 +85,11 @@ export class TileLoader {
       tile.dispose();
     }
     this.loadedTiles.clear();
+    if (this.skirt) {
+      this.parent.remove(this.skirt);
+      disposeMapSkirt(this.skirt);
+      this.skirt = null;
+    }
+    clearGroundLighting();
   }
 }

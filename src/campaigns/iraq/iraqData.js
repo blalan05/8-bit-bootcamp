@@ -32,6 +32,14 @@ export const IRAQ_OPERATIONS = [
         locationName: 'Supply Point',
         activityId: 'supplyRun',
         stats: ['endurance', 'strength']
+      },
+      {
+        id: 'i1d4',
+        title: 'Weapons Maintenance',
+        briefing: 'Report to the Supply Point. Desert grit fouls a rifle overnight. Clear it, field strip it, and pass the functions check.',
+        locationName: 'Supply Point',
+        activityId: 'fieldStrip',
+        stats: ['intelligence', 'dexterity']
       }
     ],
     sideQuests: [
@@ -58,6 +66,14 @@ export const IRAQ_OPERATIONS = [
         locationName: 'Nasiriyah Bridge',
         activityId: 'steadyAim',
         stats: ['dexterity', 'intelligence']
+      },
+      {
+        id: 'i2d4',
+        title: 'Climb the Span',
+        briefing: 'Report to Nasiriyah Bridge. Climb the girders under fire. Missed grips cost you height.',
+        locationName: 'Nasiriyah Bridge',
+        activityId: 'highObstacle',
+        stats: ['strength', 'dexterity']
       },
       {
         id: 'i2d3',
@@ -142,10 +158,18 @@ export const IRAQ_OPERATIONS = [
       {
         id: 'i5d1',
         title: 'Bridge Assault',
-        briefing: 'Report to Diyala Bridge. Assault the bridge under fire. Vault, crawl, and climb — keep moving.',
+        briefing: 'Report to Diyala Bridge. Run the lane on your own first: vault, crawl, and climb before the fire team follows.',
+        locationName: 'Diyala Bridge',
+        activityId: 'obstacleCourse',
+        stats: ['dexterity']
+      },
+      {
+        id: 'i5d4',
+        title: 'Fire Team Assault',
+        briefing: 'Report to Diyala Bridge. Same lane, now as a fire team. Help the next man over. The team finishes when the last man crosses.',
         locationName: 'Diyala Bridge',
         activityId: 'obstacleRun',
-        stats: ['dexterity', 'strength']
+        stats: ['dexterity', 'leadership']
       },
       {
         id: 'i5d2',
@@ -161,6 +185,14 @@ export const IRAQ_OPERATIONS = [
         briefing: 'Report to the Command Post. Baghdad has fallen. Write letters home — choose your words carefully.',
         locationName: 'Command Post',
         activityId: 'writeLetter',
+        stats: ['leadership', 'intelligence']
+      },
+      {
+        id: 'i5d5',
+        title: 'Mail Call',
+        briefing: 'Report to the Command Post. Mail catches up with the company. Sound off on your name, then share what came from home.',
+        locationName: 'Command Post',
+        activityId: 'mailCall',
         stats: ['leadership', 'intelligence']
       }
     ],
@@ -227,6 +259,14 @@ export const IRAQ_OPERATIONS = [
         locationName: 'Government Center',
         activityId: 'supplyRun',
         stats: ['endurance', 'strength']
+      },
+      {
+        id: 'i7d4',
+        title: 'Rappel the Rooftop',
+        briefing: 'Report to the Rooftop OP. Kick out, release, brake: control the descent down the wall with your brake hand.',
+        locationName: 'Rooftop OP',
+        activityId: 'rappelTower',
+        stats: ['dexterity']
       }
     ],
     sideQuests: [
@@ -252,6 +292,14 @@ export const IRAQ_OPERATIONS = [
         briefing: 'Report to the Industrial District. Room-to-room fighting. Read your opponent and counter before they close.',
         locationName: 'Industrial District',
         activityId: 'pugilDuel',
+        stats: ['strength', 'dexterity']
+      },
+      {
+        id: 'i8d4',
+        title: 'MCMAP Sustainment',
+        briefing: 'Report to the Industrial District. Tan belt work in the courtyard: strikes, blocks, and breakfalls before the next assault.',
+        locationName: 'Industrial District',
+        activityId: 'mcmapSpar',
         stats: ['strength', 'dexterity']
       },
       {

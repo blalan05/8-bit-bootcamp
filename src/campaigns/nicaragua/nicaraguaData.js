@@ -32,6 +32,14 @@ export const NICARAGUA_OPERATIONS = [
         locationName: 'Managua Barracks',
         activityId: 'checkpointSearch',
         stats: ['intelligence', 'dexterity']
+      },
+      {
+        id: 'n1d4',
+        title: 'Weapons Maintenance',
+        briefing: 'Report to The Airstrip. Jungle grit fouls a rifle overnight. Clear it, field strip it, and pass the functions check.',
+        locationName: 'The Airstrip',
+        activityId: 'fieldStrip',
+        stats: ['intelligence', 'dexterity']
       }
     ],
     sideQuests: [
@@ -61,10 +69,10 @@ export const NICARAGUA_OPERATIONS = [
       },
       {
         id: 'n2d3',
-        title: 'Field Medic',
-        briefing: 'Report to Aid Station. Treat casualties in the correct order.',
+        title: 'Buddy Aid',
+        briefing: 'Report to Aid Station. Marines are coming off the trail. Drag the casualty to cover, then treat in MARCH order.',
         locationName: 'Aid Station',
-        activityId: 'fieldMedic',
+        activityId: 'buddyAid',
         stats: ['intelligence']
       }
     ]
@@ -76,11 +84,11 @@ export const NICARAGUA_OPERATIONS = [
     days: [
       {
         id: 'n3d1',
-        title: 'Night Watch',
-        briefing: 'Report to Ocotal. Movement in the dark — spot probes before they reach the garrison.',
-        locationName: 'Ocotal',
-        activityId: 'nightWatch',
-        stats: ['dexterity', 'intelligence']
+        title: 'Climb The Ridge',
+        briefing: 'Report to The Ridge. Climb the slope under fire. Missed grips cost you height.',
+        locationName: 'The Ridge',
+        activityId: 'highObstacle',
+        stats: ['strength', 'dexterity']
       },
       {
         id: 'n3d2',
@@ -149,6 +157,14 @@ export const NICARAGUA_OPERATIONS = [
       },
       {
         id: 'n5d2',
+        title: 'Mail Call',
+        briefing: 'Report to Command Post. Mail catches up with the detachment. Sound off on your name, then share what came from home.',
+        locationName: 'Command Post',
+        activityId: 'mailCall',
+        stats: ['leadership', 'intelligence']
+      },
+      {
+        id: 'n5d4',
         title: 'After Action',
         briefing: 'Report to Command Post. Officers debrief the Nicaragua deployment.',
         locationName: 'Command Post',

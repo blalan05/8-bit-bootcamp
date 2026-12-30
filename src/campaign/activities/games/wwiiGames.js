@@ -4,23 +4,7 @@ import {
   runQTESequence, runClickSequence, runWatchRounds, bindKeys, createLoop
 } from '../lib/minigameKit.js';
 
-const SHIP_OUT_COMMANDS = [
-  { label: 'MAN YOUR STATIONS!' },
-  { label: 'CHECK YOUR GEAR!' },
-  { label: 'STAND BY TO LAND!' },
-  { label: 'BOATS AWAY!' },
-  { label: 'HIT THE BEACH!' }
-];
-
-export async function runShipOut(container, character) {
-  const r = await runQTESequence(container, character, {
-    prompts: SHIP_OUT_COMMANDS,
-    statKeys: ['leadership', 'intelligence'],
-    title: 'Ship Out',
-    hint: 'Execute every command before the unit moves out'
-  });
-  return buildActivityResult(r.score, ['leadership', 'intelligence'], r);
-}
+export { runShipOut } from './shipOut.js';
 
 const BEACH_LANDING_COMMANDS = [
   { label: 'STAY LOW IN THE BOAT!' },

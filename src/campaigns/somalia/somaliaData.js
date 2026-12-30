@@ -32,6 +32,14 @@ export const SOMALIA_OPERATIONS = [
         locationName: 'Checkpoint Condor',
         activityId: 'checkpointSearch',
         stats: ['intelligence', 'dexterity']
+      },
+      {
+        id: 's1d4',
+        title: 'Weapons Maintenance',
+        briefing: 'Report to The Port. Dust and salt air foul a rifle overnight. Clear it, field strip it, and pass the functions check.',
+        locationName: 'The Port',
+        activityId: 'fieldStrip',
+        stats: ['intelligence', 'dexterity']
       }
     ],
     sideQuests: [
@@ -79,11 +87,11 @@ export const SOMALIA_OPERATIONS = [
     days: [
       {
         id: 's3d1',
-        title: 'Night Watch',
-        briefing: 'Report to The Market. Movement in the dark — spot probes before they reach the perimeter.',
-        locationName: 'The Market',
-        activityId: 'nightWatch',
-        stats: ['dexterity', 'intelligence']
+        title: 'MCMAP Sustainment',
+        briefing: 'Report to Embassy Compound. Tan belt work in the courtyard: strikes, blocks, and breakfalls before the next patrol.',
+        locationName: 'Embassy Compound',
+        activityId: 'mcmapSpar',
+        stats: ['strength', 'dexterity']
       },
       {
         id: 's3d2',
@@ -95,10 +103,10 @@ export const SOMALIA_OPERATIONS = [
       },
       {
         id: 's3d3',
-        title: 'Triage',
-        briefing: 'Report to Aid Station. Treat casualties in the correct order.',
+        title: 'Buddy Aid',
+        briefing: 'Report to Aid Station. Marines are coming off the street. Drag the casualty to cover, then treat in MARCH order.',
         locationName: 'Aid Station',
-        activityId: 'fieldMedic',
+        activityId: 'buddyAid',
         stats: ['intelligence']
       }
     ]
@@ -118,11 +126,11 @@ export const SOMALIA_OPERATIONS = [
       },
       {
         id: 's4d2',
-        title: 'Dig In',
-        briefing: 'Report to Airfield Perimeter. Establish fighting positions around the airfield.',
-        locationName: 'Airfield Perimeter',
-        activityId: 'foxholeDig',
-        stats: ['strength', 'endurance']
+        title: 'Scale the Compound',
+        briefing: 'Report to Embassy Compound. Climb the rubble wall. Missed grips cost you height.',
+        locationName: 'Embassy Compound',
+        activityId: 'highObstacle',
+        stats: ['strength', 'dexterity']
       },
       {
         id: 's4d3',
@@ -149,10 +157,10 @@ export const SOMALIA_OPERATIONS = [
       },
       {
         id: 's5d2',
-        title: 'Letters Home',
-        briefing: 'Report to Command Post. Write letters home from Mogadishu. Choose your words carefully.',
+        title: 'Mail Call',
+        briefing: 'Report to Command Post. Mail catches up with the company. Sound off on your name, then share what came from home.',
         locationName: 'Command Post',
-        activityId: 'writeLetter',
+        activityId: 'mailCall',
         stats: ['leadership', 'intelligence']
       },
       {

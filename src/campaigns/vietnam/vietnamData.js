@@ -32,6 +32,14 @@ export const VIETNAM_OPERATIONS = [
         locationName: 'Ammo Dump',
         activityId: 'supplyRun',
         stats: ['endurance', 'strength']
+      },
+      {
+        id: 'v1d4',
+        title: 'Weapons Maintenance',
+        briefing: 'Report to the Ammo Dump. Monsoon mud and red dust foul a rifle overnight. Clear it, field strip it, and pass the functions check.',
+        locationName: 'Ammo Dump',
+        activityId: 'fieldStrip',
+        stats: ['intelligence', 'dexterity']
       }
     ],
     sideQuests: [
@@ -173,18 +181,26 @@ export const VIETNAM_OPERATIONS = [
       {
         id: 'v6d1',
         title: 'Boat Ramp Under Fire',
-        briefing: 'Report to the Boat Ramp. Cross the Perfume River under fire. Vault, crawl, and climb — keep moving.',
+        briefing: 'Report to the Boat Ramp. Run the lane on your own first: vault, crawl, and climb before the fire team follows.',
+        locationName: 'Boat Ramp',
+        activityId: 'obstacleCourse',
+        stats: ['dexterity']
+      },
+      {
+        id: 'v6d4',
+        title: 'Fire Team Crossing',
+        briefing: 'Report to the Boat Ramp. Same lane, now as a fire team. Help the next man over. The team finishes when the last man crosses.',
         locationName: 'Boat Ramp',
         activityId: 'obstacleRun',
-        stats: ['dexterity', 'strength']
+        stats: ['dexterity', 'leadership']
       },
       {
         id: 'v6d2',
-        title: 'Secure the Compound',
-        briefing: 'Report to the MACV Compound. Dig in and establish a foothold in the city before the NVA counterattack.',
-        locationName: 'MACV Compound',
-        activityId: 'foxholeDig',
-        stats: ['strength', 'endurance']
+        title: 'Buddy Aid',
+        briefing: 'Report to the Aid Station. Marines are coming off the river. Drag the casualty to cover, then treat in MARCH order.',
+        locationName: 'Aid Station',
+        activityId: 'buddyAid',
+        stats: ['intelligence']
       },
       {
         id: 'v6d3',
@@ -227,6 +243,14 @@ export const VIETNAM_OPERATIONS = [
         locationName: 'Treasury Building',
         activityId: 'steadyAim',
         stats: ['dexterity', 'intelligence']
+      },
+      {
+        id: 'v7d4',
+        title: 'Rappel the Citadel',
+        briefing: 'Report to the Citadel Wall. Kick out, release, brake: control the descent down the rampart with your brake hand.',
+        locationName: 'Citadel Wall',
+        activityId: 'rappelTower',
+        stats: ['dexterity']
       }
     ]
   },
@@ -249,6 +273,14 @@ export const VIETNAM_OPERATIONS = [
         briefing: 'Report to the MACV Compound. Room-to-room fighting. Read your opponent and counter before they close.',
         locationName: 'MACV Compound',
         activityId: 'pugilDuel',
+        stats: ['strength', 'dexterity']
+      },
+      {
+        id: 'v8d4',
+        title: 'MCMAP Sustainment',
+        briefing: 'Report to the MACV Compound. Tan belt work in the courtyard: strikes, blocks, and breakfalls before the next block.',
+        locationName: 'MACV Compound',
+        activityId: 'mcmapSpar',
         stats: ['strength', 'dexterity']
       },
       {
@@ -322,6 +354,14 @@ export const VIETNAM_OPERATIONS = [
         briefing: 'Report to the Command Post. Write letters that may be the last ones home. Choose your words carefully.',
         locationName: 'Command Post',
         activityId: 'writeLetter',
+        stats: ['leadership', 'intelligence']
+      },
+      {
+        id: 'v10d4',
+        title: 'Mail Call',
+        briefing: 'Report to the Command Post. Mail catches up with the company. Sound off on your name, then share what came from home.',
+        locationName: 'Command Post',
+        activityId: 'mailCall',
         stats: ['leadership', 'intelligence']
       }
     ]

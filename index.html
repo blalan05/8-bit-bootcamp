@@ -41,7 +41,7 @@
       }
       canvas { display: block; }
 
-      /* Game canvas renders at low internal resolution and upscales with hard pixels */
+      /* Game canvas renders at half display resolution and upscales with hard pixels */
       .game-canvas {
         width: 100vw !important;
         height: 100vh !important;
@@ -120,7 +120,7 @@
         color: #ffd94a;
       }
 
-      .slot-panel { width: min(420px, 92vw); }
+      .slot-panel { width: min(500px, 92vw); }
       .slot-panel .menu-subtitle {
         color: #f4f4fa;
         font-size: 0.7rem;
@@ -190,6 +190,67 @@
       }
       .slot-meta { font-size: 0.85rem; color: #f4f4fa; }
 
+      .slot-card--filled {
+        flex-direction: row;
+        align-items: center;
+        gap: 16px;
+        min-width: 0;
+        padding: 12px 14px;
+      }
+      .slot-info {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 6px;
+        flex: 1;
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+      .slot-info .slot-label { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; line-height: 1.2; }
+      .slot-info .slot-badge { margin-left: 0; white-space: nowrap; }
+      .slot-avatar {
+        position: relative;
+        display: block;
+        flex-shrink: 0;
+        width: 72px;
+        height: 72px;
+        margin: 0 4px 4px 0;
+        background: radial-gradient(circle at 50% 45%, #7d8c78 0%, #4f5c58 75%);
+        border: 3px solid var(--panel-border);
+      }
+      .slot-avatar-img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        image-rendering: pixelated;
+      }
+      .slot-rank {
+        position: absolute;
+        right: -9px;
+        bottom: -9px;
+        padding: 4px;
+        background: #1a1a2e;
+        border: 2px solid #ffd94a;
+        box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.5);
+        color: #ffd94a;
+        font-family: var(--pixel-font);
+        font-size: 0.5rem;
+        line-height: 1;
+        white-space: nowrap;
+        -webkit-font-smoothing: none;
+      }
+      /* Phones: Reset drops below the card so the avatar and details get the full width */
+      @media (max-width: 560px) {
+        .slot-list { gap: 16px; }
+        .slot-row { flex-direction: column; gap: 10px; }
+        .slot-card { flex: none; }
+        .slot-reset-btn { align-self: flex-end; padding: 8px 12px; }
+        .slot-card--filled { gap: 14px; padding: 12px 10px; }
+        .slot-avatar { width: 64px; height: 64px; }
+        .slot-rank { padding: 3px; }
+        .slot-info .slot-name { font-size: 0.7rem; }
+      }
+
       .builder-panel {
         display: grid;
         grid-template-columns: 240px 1fr;
@@ -198,7 +259,11 @@
         max-height: 92vh;
       }
 
+      /* Stays in view while the form scrolls; align-self keeps it from stretching to the form's height */
       .builder-preview {
+        position: sticky;
+        top: 0;
+        align-self: start;
         background: #12122a;
         border: 3px solid var(--panel-border);
         min-height: 320px;
@@ -522,8 +587,6 @@
       @media (max-width: 700px) {
         .builder-panel { display: block; }
         .builder-preview {
-          position: sticky;
-          top: 0;
           z-index: 2;
           height: 170px;
         }
@@ -543,8 +606,6 @@
           align-items: start;
         }
         .builder-preview {
-          position: sticky;
-          top: 0;
           height: 100vh;
           height: 100dvh;
           border-width: 0 3px 0 0;
@@ -2562,6 +2623,7 @@
         .slot-label,
         .locker-perk-desc,
         .slot-badge,
+        .slot-rank,
         .recruit-stat-label,
         .recruit-hud-meta,
         .recruit-hydration-label,

@@ -223,8 +223,8 @@ export const BOOTCAMP_WEEKS = [
     theme: 'Phase 4 — Field day, parade prep, command inspection',
     days: [
       { id: 'w12d1', title: 'Field Day', briefing: 'Report to the Barracks. Run the squad bay from behind the recruit. He runs on his own down three lanes and turns at each end. Green MOP marks a mess. Green RINSE marks a bucket. Red AVOID marks a footlocker, a rack, or another recruit. Clean the bay before the D.I. white-glove pass.', locationName: 'Barracks', activityId: 'fieldDay', stats: ['endurance', 'leadership'] },
-      { id: 'w12d2', title: 'Final Drill Eval', briefing: 'Report to the Parade Deck. Execute the full command sequence from memory.', locationName: 'Parade Deck', activityId: 'finalDrill', stats: ['leadership'] },
-      { id: 'w12d3', title: "Battalion Commander's Inspection", briefing: 'Report to the Company Office. Answer rapid-fire questions with composure.', locationName: 'Company Office', activityId: 'billetBoard', stats: ['leadership', 'intelligence'] }
+      { id: 'w12d2', title: 'Final Drill Eval', briefing: 'Report to the Parade Deck. The leader calls a preparatory command, then the command of execution. Stand fast, then move on the next step. The platoon dresses on you.', locationName: 'Parade Deck', activityId: 'finalDrill', stats: ['leadership'] },
+      { id: 'w12d3', title: "Battalion Commander's Inspection", briefing: 'Report to the Company Office. Stand at attention. Wait until he finishes, then sound off. Eyes front.', locationName: 'Company Office', activityId: 'billetBoard', stats: ['leadership', 'intelligence'] }
     ],
     sideQuests: [
       { id: 'w12_squared', title: 'Squared Away', availableAfterDay: 1, locationName: 'Barracks', questId: 'squaredAway' },
@@ -236,8 +236,8 @@ export const BOOTCAMP_WEEKS = [
     name: 'Graduation',
     theme: 'Phase 4 — Family Day, ceremony, MOS school orders',
     days: [
-      { id: 'w13d1', title: 'Family Day', briefing: 'Report to Family Day. Walk your family through the depot — show them who you became.', locationName: 'Family Day', activityId: 'familyDay', stats: ['leadership'] },
-      { id: 'w13d2', title: 'Graduation Parade', briefing: 'Report to the Parade Deck. Final drill performance and the Eagle, Globe, and Anchor.', locationName: 'Parade Deck', activityId: 'graduationParade', stats: ['leadership'] }
+      { id: 'w13d1', title: 'Family Day', briefing: 'Report to the gate. Your family is waiting. Walk them through the depot, and be back before liberty ends.', locationName: 'Family Day', activityId: 'familyDay', stats: ['leadership'] },
+      { id: 'w13d2', title: 'Graduation Parade', briefing: 'Report to the Parade Deck. Pass in review, open ranks, receive the Eagle, Globe, and Anchor, then dismissed.', locationName: 'Parade Deck', activityId: 'graduationParade', stats: ['leadership'] },
     ]
   }
 ];

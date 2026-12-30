@@ -170,7 +170,7 @@ export const FIELD_NOTES = {
   },
   finalDrill: {
     topic: 'Final Drill',
-    text: 'Platoons are graded on drill from memory, with no prompts. The best platoon earns bragging rights for the rest of the cycle.'
+    text: 'The platoon leader calls a preparatory command, then the command of execution. Recruits stand fast, then move together on the next step. The best platoon earns bragging rights for the rest of the cycle.'
   },
   billetBoard: {
     topic: 'Battalion Commander\'s Inspection',

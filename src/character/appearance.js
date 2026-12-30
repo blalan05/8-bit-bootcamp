@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { MIN_STAT, MAX_STAT } from './stats.js';
-import { createRecruitMaterial, updateRecruitMaterial } from '../art/assetLoader.js';
+import { createRecruitMaterial, updateRecruitMaterial, rasterizeRecruit } from '../art/assetLoader.js';
 import outfits from './civilianOutfits.json';
 import skinTones from './skinTones.json';
 import hairColors from './hairColors.json';
@@ -66,7 +66,7 @@ export function createDefaultAppearance() {
   };
 }
 
-/** Base sprite plane size in world units (24x36 px source at 2x, 2:3 aspect) */
+/** Base sprite plane size in world units (48x72 px source, 2:3 aspect) */
 export const RECRUIT_SPRITE_WIDTH = 0.9;
 export const RECRUIT_SPRITE_HEIGHT = 1.35;
 
@@ -85,6 +85,29 @@ function recruitPaletteOverrides(character) {
     c: outfit.topColor,
     j: outfit.bottomColor
   };
+}
+
+const AVATAR_HEADROOM = 6;
+const avatarCache = new Map();
+
+/**
+ * Head-and-shoulders crop of the recruit sprite as a PNG data URL, for 2D menus.
+ * @returns {string}
+ */
+export function getRecruitAvatarUrl(character) {
+  const palette = recruitPaletteOverrides(character);
+  const key = JSON.stringify(palette);
+  if (avatarCache.has(key)) return avatarCache.get(key);
+
+  const sprite = rasterizeRecruit(palette);
+  const canvas = document.createElement('canvas');
+  canvas.width = sprite.width;
+  canvas.height = sprite.width;
+  canvas.getContext('2d').drawImage(sprite, 0, AVATAR_HEADROOM);
+
+  const url = canvas.toDataURL();
+  avatarCache.set(key, url);
+  return url;
 }
 
 /**
