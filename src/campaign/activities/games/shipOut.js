@@ -7,7 +7,7 @@
  * Intelligence sets the pack clock. Leadership sets the launch window.
  */
 import { buildActivityResult } from '../../activityRegistry.js';
-import { mountGame, setMeter, createLoop, avgStatT } from '../lib/minigameKit.js';
+import { mountGame, setMeter, createLoop, avgStatT, intelWindowBonus } from '../lib/minigameKit.js';
 import { declarePadKeys } from '../lib/touchPad.js';
 import { px, recruitColors } from '../lib/pixelArt.js';
 import { drawBubble, drawPixelText, textWidth } from '../lib/diVoice.js';
@@ -59,7 +59,7 @@ export function runShipOut(container, character) {
   const intT = avgStatT(character, ['intelligence']);
   const leadT = avgStatT(character, ['leadership']);
   const packMs = Math.round(28000 + 16000 * intT);
-  const launchMs = Math.round(2200 + 1800 * leadT);
+  let launchMs = Math.round(2200 + 1800 * leadT);
   const colors = recruitColors(character);
   const skin = SKINS[character?.campaign?.campaignId] || SKINS.wwii;
 
@@ -68,6 +68,7 @@ export function runShipOut(container, character) {
       title: 'Ship Out',
       hint: '<strong>A</strong> and <strong>D</strong> pick from the pile. <strong>Space</strong> packs. What you need first comes out first: water, ammunition, first aid, comms. Then stand fast and <strong>Space</strong> on boats away.'
     });
+    launchMs = Math.round(launchMs * intelWindowBonus(ui, 'word is they hold the call. Extra time to move out.'));
     const { stage, status } = mountStage(ui);
     status.classList.add('mg-exam-q');
     const undeclare = declarePadKeys(KEYS);
@@ -118,7 +119,7 @@ export function runShipOut(container, character) {
         'The pile is mixed. A sock and a letter are not part of the check.',
         'Pack water, ammunition, first aid, then comms.',
         `About ${Math.round(packMs / 1000)} seconds to pack. Then stand fast. Space on boats away.`,
-        'A wrong piece, a decoy, or moving before the call is a gig. Three gigs fails.'
+        'A wrong piece, a decoy, moving before the call, or running out of time is a gig. Three gigs fails.'
       ], () => start(false));
     }
 
@@ -261,9 +262,9 @@ export function runShipOut(container, character) {
           } else {
             gig('TOO SLOW.');
             if (!B.over) {
-              B.stage = 'launch';
-              B.launch = launchMs;
-              speak('BOATS AWAY.', 800);
+              // Stand by again so the correction is readable before the next call.
+              B.stage = 'stand';
+              B.launch = 1600;
             }
           }
           paint();

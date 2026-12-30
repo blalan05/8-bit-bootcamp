@@ -15,6 +15,7 @@ import { isFieldCampaign, getCampaignClimate, getCampaignForCharacter } from '..
 import { getFieldNote } from './fieldNotes.js';
 import { hasPerk, perkName, perkUsesLeft, spendPerkUse, commandSize, PERK_INFO } from './rank.js';
 import { getAilment, withAilmentEffects, describeEffects } from './ailments.js';
+import { grantKeepsake, hasKeepsake } from './keepsakes.js';
 
 const IT_HYDRATION_COST = 20;
 const IT_PASS_THRESHOLD = 0.6;
@@ -153,6 +154,10 @@ export function runActivity(character, activityId, dayMeta = {}) {
     }
 
     async function finalizeResult(result) {
+      if (result.via === 'skate' && !result.details?.caught && !hasKeepsake(workingCharacter, 'iceSkates')) {
+        workingCharacter = grantKeepsake(workingCharacter, 'iceSkates', 'skate');
+        result = { ...result, note: `${result.note} A pair of ice skates turned up. Skating kit.` };
+      }
       const updated = applyActivityResult(workingCharacter, dayMeta.dayId, result);
       workingCharacter = updated;
       dayMeta.onResult?.(updated);

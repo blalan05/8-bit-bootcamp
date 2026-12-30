@@ -277,7 +277,7 @@ export function renderFieldMap(container, ctx, menu) {
     for (const pickup of ctx.getPickups()) {
       if (!isRevealed(pickup.x, pickup.z)) continue;
       const [sx, sy] = toScreen(pickup.x, pickup.z);
-      g.fillStyle = '#6db8e8';
+      g.fillStyle = pickup.kind === 'keepsake' ? '#ffd94a' : '#6db8e8';
       g.fillRect(Math.round(sx) - 3, Math.round(sy) - 6, 6, 8);
       g.fillStyle = '#0a0a14';
       g.fillRect(Math.round(sx) - 1, Math.round(sy) - 8, 2, 2);

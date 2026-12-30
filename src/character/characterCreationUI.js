@@ -7,6 +7,7 @@ import { getAllOutfits, getAllSkinTones, getAllHairColors } from './appearance.j
 import { getRandomName } from './randomNames.js';
 import { STAT_KEYS, formatStatLabel, STAT_TOOLTIPS, rollCoreStats, getFinalStats, getStatTotal, canDecreaseCoreStat, canIncreaseCoreStat } from './stats.js';
 import { hasPerk } from '../campaign/metaProgress.js';
+import { DEFAULT_CLIMATE } from '../campaigns/campaignRegistry.js';
 
 /** "+1 STR · −1 DEX" */
 function formatModifiers(mods = {}) {
@@ -20,7 +21,22 @@ function formatModifiers(mods = {}) {
  * Mode / difficulty selection step.
  * @returns {Promise<{ mode: string, difficulty: string, perkStat: string | null } | null>}
  */
-function showModeSelect() {
+function showModeSelect(campaign) {
+  const field = campaign?.usesRecruiter === false;
+  const climate = { ...DEFAULT_CLIMATE, ...campaign?.climate };
+  const copy = field
+    ? {
+      subtitle: 'How do you want to deploy?',
+      story: `Forgiving ${campaign.weeks.length}-operation campaign. Failed missions and running out of ${climate.resourceLabel.toLowerCase()} cost readiness, not the run.`,
+      ironman: `Rogue-lite rules. Unsat grades or running out of ${climate.resourceLabel.toLowerCase()} end the run. Earn grit for The Locker. Recycle tokens forgive one failure.`,
+      sandbox: 'Roam the map and replay any mission at its location. No scheduler, no survival meter.'
+    }
+    : {
+      subtitle: 'How do you want to train?',
+      story: 'Forgiving 13-week schedule. Failed activities cost readiness. Hydration penalties, not death.',
+      ironman: 'Rogue-lite rules. Unsat grades or dehydration end the run. Earn grit for The Locker. Recycle tokens forgive one failure.',
+      sandbox: 'Roam the depot and replay any activity at its location. No scheduler, no hydration.'
+    };
   return new Promise(resolve => {
     let selected = { mode: 'campaign', difficulty: 'story', perkStat: null };
     const showPooleePicker = hasPerk('pooleePrep');
@@ -41,19 +57,19 @@ function showModeSelect() {
       overlay.innerHTML = `
         <div class="menu-panel mode-panel">
           <h2 class="menu-title">Select Mode</h2>
-          <p class="menu-subtitle">How do you want to train?</p>
+          <p class="menu-subtitle">${copy.subtitle}</p>
           <div class="mode-cards">
             <button type="button" class="mode-card${selected.mode === 'campaign' && selected.difficulty === 'story' ? ' mode-card--selected' : ''}" data-mode="campaign" data-difficulty="story">
               <span class="mode-card-title">Story Campaign</span>
-              <span class="mode-card-desc">Forgiving 13-week schedule. Failed activities cost readiness. Hydration penalties, not death.</span>
+              <span class="mode-card-desc">${copy.story}</span>
             </button>
             <button type="button" class="mode-card${selected.mode === 'campaign' && selected.difficulty === 'ironman' ? ' mode-card--selected' : ''}" data-mode="campaign" data-difficulty="ironman">
               <span class="mode-card-title">Ironman Campaign</span>
-              <span class="mode-card-desc">Rogue-lite rules. Unsat grades or dehydration end the run. Earn grit for The Locker. Recycle tokens forgive one failure.</span>
+              <span class="mode-card-desc">${copy.ironman}</span>
             </button>
             <button type="button" class="mode-card${selected.mode === 'sandbox' ? ' mode-card--selected' : ''}" data-mode="sandbox" data-difficulty="story">
               <span class="mode-card-title">Sandbox Free Play</span>
-              <span class="mode-card-desc">Roam the depot and replay any activity at its location. No scheduler, no hydration.</span>
+              <span class="mode-card-desc">${copy.sandbox}</span>
             </button>
           </div>
           ${pooleeSection}
@@ -100,10 +116,11 @@ function showModeSelect() {
 
 /**
  * @param {number} slotIndex
+ * @param {object} [campaign] chosen campaign definition, used to word the menus
  * @returns {Promise<object | null>} character or null if back
  */
-export async function showCharacterCreation(slotIndex) {
-  const modeConfig = await showModeSelect();
+export async function showCharacterCreation(slotIndex, campaign) {
+  const modeConfig = await showModeSelect(campaign);
   if (!modeConfig) return null;
 
   return new Promise(resolve => {
@@ -174,7 +191,7 @@ export async function showCharacterCreation(slotIndex) {
           </fieldset>
           <div class="builder-actions">
             <button type="button" class="btn btn-secondary" id="btn-back">Back</button>
-            <button type="button" class="btn btn-primary" id="btn-enter" aria-disabled="true">Visit Recruiter</button>
+            <button type="button" class="btn btn-primary" id="btn-enter" aria-disabled="true">${campaign?.usesRecruiter === false ? 'Attend Briefing' : 'Visit Recruiter'}</button>
           </div>
         </div>
       </div>

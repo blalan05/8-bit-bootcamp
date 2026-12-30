@@ -6,7 +6,7 @@
  */
 
 import * as THREE from 'three';
-import { SHADOW_DIR, getFootGap } from '../art/spriteShading.js';
+import { SHADOW_DIR, getFootGap, hasCutout } from '../art/spriteShading.js';
 
 /** Light map texels per world unit */
 const RES = 12;
@@ -121,7 +121,9 @@ export function buildGroundLighting(parsedMap, { groundId, describe }) {
   const roadCells = new Set(items.filter(it => it.d.kind === 'road')
     .map(it => `${Math.floor(it.obj.x / parsedMap.tileSize)},${Math.floor(it.obj.z / parsedMap.tileSize)}`));
 
-  const flats = items.filter(it => (it.d.kind === 'road' || it.d.kind === 'activity') && it.d.spriteId !== groundId);
+  // Cutout markers sit on bare ground, so they get no square bevel.
+  const flats = items.filter(it => (it.d.kind === 'road' || it.d.kind === 'activity')
+    && it.d.spriteId !== groundId && !hasCutout(it.d.def));
   flats.sort((a, b) => (a.d.kind === 'road' ? 0 : 1) - (b.d.kind === 'road' ? 0 : 1));
 
   for (const { obj, d } of flats) {

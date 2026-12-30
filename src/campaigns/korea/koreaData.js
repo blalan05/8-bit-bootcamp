@@ -358,7 +358,7 @@ export const KOREA_OPERATIONS = [
       {
         id: 'k11d1',
         title: 'Embark the Division',
-        briefing: 'Report to Hungnam Docks. One hundred thousand troops and refugees evacuate by sea. Execute every command on the loading ramp.',
+        briefing: 'Report to Hungnam Docks. One hundred thousand troops and refugees evacuate by sea. Check your combat load, then stand by to embark.',
         locationName: 'Hungnam Docks',
         activityId: 'shipOut',
         stats: ['leadership', 'endurance']

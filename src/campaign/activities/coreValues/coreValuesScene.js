@@ -1,7 +1,7 @@
 /**
  * Core Values class: the classroom stage, a question card, and four answer buttons.
  */
-import { createLoop } from '../lib/minigameKit.js';
+import { createLoop, installChoiceScrollGuard } from '../lib/minigameKit.js';
 import { createClassroomScene } from '../scenes/studyScenes.js';
 
 export class CoreValuesScene {
@@ -25,6 +25,7 @@ export class CoreValuesScene {
     this.choicesEl = container.querySelector('#cv-choices');
     this.progressEl = container.querySelector('#cv-progress');
     this.classroom = createClassroomScene();
+    installChoiceScrollGuard();
     this.classroom.mount(container.querySelector('.mg-stage'), character);
     this.loop = createLoop({ onTick: (_, __, dt) => this.classroom.onTick(dt) });
   }

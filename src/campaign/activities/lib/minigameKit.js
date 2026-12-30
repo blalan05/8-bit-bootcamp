@@ -132,9 +132,97 @@ function appendIntel(ui, text) {
   ui.hint.insertAdjacentHTML('beforeend', `<div class="mg-hint-intel">${assist.intel}: ${text}</div>`);
 }
 
+/** Intel timing bonus for canvas games: returns the window multiplier and notes it in the hint. */
+export function intelWindowBonus(ui, text) {
+  if (!assist.intel) return 1;
+  appendIntel(ui, text);
+  return INTEL_WINDOW_BONUS;
+}
+
+const HSCROLL_ROW = '.mg-exam-answers, .mg-choices, .mg-seq-btns, .corevalues-choices, .mg-reply-row--stack';
+let choiceScrollGuard = false;
+
+/** A sideways swipe on an answer or choice row should scroll, not pick the card under the finger. */
+export function installChoiceScrollGuard(root = document) {
+  if (choiceScrollGuard && root === document) return;
+  if (root === document) choiceScrollGuard = true;
+  let startX = 0;
+  let startY = 0;
+  let tracking = false;
+  let dragged = false;
+  root.addEventListener('pointerdown', (e) => {
+    dragged = false;
+    tracking = !!e.target.closest?.(HSCROLL_ROW);
+    if (!tracking) return;
+    startX = e.clientX;
+    startY = e.clientY;
+  }, true);
+  root.addEventListener('pointermove', (e) => {
+    if (!tracking) return;
+    const dx = Math.abs(e.clientX - startX);
+    const dy = Math.abs(e.clientY - startY);
+    if (dx > 10 && dx > dy) dragged = true;
+  }, true);
+  root.addEventListener('pointerup', () => { tracking = false; }, true);
+  root.addEventListener('pointercancel', () => { tracking = false; }, true);
+  root.addEventListener('click', (e) => {
+    if (!dragged) return;
+    if (!e.target.closest?.(HSCROLL_ROW)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    dragged = false;
+  }, true);
+}
+
+function isReadyButton(btn) {
+  return !!btn && /^READY\b/i.test((btn.textContent || '').trim());
+}
+
+function placeReadyDock(main, stage, row) {
+  const mainBox = main.getBoundingClientRect();
+  const stageBox = stage.getBoundingClientRect();
+  const rowH = row.offsetHeight || 44;
+  const left = stageBox.left - mainBox.left + main.scrollLeft;
+  const top = stageBox.bottom - mainBox.top + main.scrollTop - rowH - 10;
+  row.style.left = `${left}px`;
+  row.style.top = `${Math.max(stageBox.top - mainBox.top + main.scrollTop + 8, top)}px`;
+  row.style.width = `${stageBox.width}px`;
+}
+
+function revealStage(stage) {
+  const panel = stage.closest('.menu-panel');
+  if (!panel) return;
+  const panelBox = panel.getBoundingClientRect();
+  const stageBox = stage.getBoundingClientRect();
+  if (stageBox.top < panelBox.top + 4 || stageBox.bottom > panelBox.bottom - 4) {
+    panel.scrollTop += stageBox.top - panelBox.top - 8;
+  }
+}
+
+/** Keep a lone READY button on the scene, and drop the dock when that button goes away. */
+function syncReadyDock(main) {
+  if (!main?.isConnected) return;
+  const stage = main.querySelector('.mg-stage');
+  for (const row of main.querySelectorAll('.mg-reply-row')) {
+    const buttons = [...row.querySelectorAll('button')];
+    const dock = !!(stage && buttons.length === 1 && isReadyButton(buttons[0]));
+    const wasDocked = row.classList.contains('mg-ready-dock');
+    row.classList.toggle('mg-ready-dock', dock);
+    if (!dock) {
+      row.style.left = '';
+      row.style.top = '';
+      row.style.width = '';
+      continue;
+    }
+    placeReadyDock(main, stage, row);
+    if (!wasDocked) revealStage(stage);
+  }
+}
+
 /** Build standard mini-game DOM shell. Opens the touch pad (touch devices only) until dispose. */
 export function mountGame(container, { title = '', hint = '' } = {}) {
   const closePad = openTouchPad(container);
+  installChoiceScrollGuard();
   container.innerHTML = `
     <div class="mg-scene">
       <div class="mg-title" id="mg-title">${titleOverride ?? title}</div>
@@ -147,14 +235,22 @@ export function mountGame(container, { title = '', hint = '' } = {}) {
       <div class="mg-hint" id="mg-hint">${touchCopy(hint)}</div>
     </div>
   `;
+  const main = container.querySelector('#mg-main');
+  const sync = () => syncReadyDock(main);
+  const mutations = new MutationObserver(sync);
+  mutations.observe(main, { childList: true, subtree: true });
+  const sizes = new ResizeObserver(sync);
+  sizes.observe(main);
   return {
-    main: container.querySelector('#mg-main'),
+    main,
     progress: container.querySelector('#mg-progress'),
     flash: container.querySelector('#mg-flash'),
     meter: container.querySelector('#mg-meter'),
     hint: container.querySelector('#mg-hint'),
     title: container.querySelector('#mg-title'),
     dispose: () => {
+      mutations.disconnect();
+      sizes.disconnect();
       closePad();
       container.innerHTML = '';
     }

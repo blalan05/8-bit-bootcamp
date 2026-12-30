@@ -2,6 +2,7 @@ import { getCampaignForCharacter, getCampaignWeeks } from '../campaigns/campaign
 import { getAvailableSideQuests } from '../campaign/campaignData.js';
 import { isSandbox, isGraduated, isSideQuestDone } from '../campaign/campaignState.js';
 import { getFieldNote, getLearnedFieldNotes, getLessonsLearned } from '../campaign/fieldNotes.js';
+import { getFoundKeepsakes } from '../campaign/keepsakes.js';
 import { escapeHtml } from './html.js';
 
 const GRADE_LABELS = { honor: 'HONOR', passing: 'PASS', unsat: 'UNSAT' };
@@ -108,8 +109,13 @@ function renderQuestLog(character, objective) {
 function learnableNoteIds(character) {
   const def = getCampaignForCharacter(character);
   const ids = new Set();
+  const campaign = character.campaign ?? {};
+  const graduated = isGraduated(character);
   for (const week of getCampaignWeeks(character)) {
+    const isPast = graduated || week.id < campaign.week;
     for (const day of week.days ?? []) {
+      // A day added to the schedule after this save passed it can no longer be learned.
+      if (isPast && !campaign.completed?.[day.id]) continue;
       if (getFieldNote(def.id, day.activityId)) ids.add(day.activityId);
     }
   }
@@ -160,10 +166,23 @@ function renderKnowledge(character) {
       `).join('')
     : '<p class="recruiter-copy recruiter-copy--small">Take on side quests to learn from experience.</p>';
 
+  const keepsakes = getFoundKeepsakes(character);
+  const kitList = keepsakes.length
+    ? keepsakes.map(item => `
+        <article class="journal-note journal-note--kit">
+          <h4 class="journal-note-topic">${escapeHtml(item.name)}</h4>
+          <p class="journal-note-text">${escapeHtml(item.blurb)}</p>
+          <p class="journal-note-source">${item.source === 'map' ? 'Found on the map' : item.source === 'skate' ? 'Earned skating' : item.source === 'graduation' ? 'Earned at graduation' : 'Earned'}</p>
+        </article>
+      `).join('')
+    : '<p class="recruiter-copy recruiter-copy--small">Pocket finds and earned kit show up here.</p>';
+
   return `
     ${brief}
     <h3 class="sheet-heading">Field Manual ${count != null ? `<span class="journal-count">${count}</span>` : ''}</h3>
     ${noteList}
+    <h3 class="sheet-heading">Kit <span class="journal-count">${keepsakes.length}</span></h3>
+    ${kitList}
     <h3 class="sheet-heading">Lessons Learned</h3>
     ${lessonList}
   `;

@@ -393,6 +393,11 @@ export function shadeGround(def, data) {
   applyField(data, field);
 }
 
+/** True when a sprite has see-through pixels (free-standing markers). */
+export function hasCutout(def) {
+  return def.pixels.some(row => row.includes('.'));
+}
+
 /** Empty rows under a sprite's lowest opaque pixel. */
 export function getFootGap(def) {
   for (let y = def.height - 1; y >= 0; y--) {

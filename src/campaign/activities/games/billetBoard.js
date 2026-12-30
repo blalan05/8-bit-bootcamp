@@ -185,10 +185,11 @@ export function runBilletBoard(container, character) {
         : `Question ${B.index + 1} of ${B.questions.length} · Gigs ${B.gigs} of ${GIGS_FAIL}`;
       let line = escapeHtml(q.q);
       if (B.stage === 'speak') line += '<span class="mg-step-hint">He is asking. Stand fast.</span>';
+      else if (B.stage === 'hold') line += `<span class="mg-step-hint">${B.pick === q.answer ? 'Correct.' : 'Wrong.'}</span>`;
       else if (B.hatch > 0) line += '<span class="mg-step-hint">The hatch is open. Eyes front.</span>';
       else line += '<span class="mg-step-hint">Sound off.</span>';
       setStatus(`<span class="mg-step-hint">${head}</span>${line}`);
-      if (B.stage !== 'answer' && B.stage !== 'hatch') {
+      if (B.stage !== 'answer' && B.stage !== 'hatch' && B.stage !== 'hold') {
         answersEl.innerHTML = '';
         return;
       }
@@ -213,15 +214,20 @@ export function runBilletBoard(container, character) {
       if (B.gigs >= GIGS_FAIL) finish('gigs');
     }
 
+    /** Restart the question but keep the correction on screen. */
+    function askAgain(why) {
+      ask();
+      speak(why, 800);
+    }
+
     function answer(i) {
       if (phase !== 'play' || !B || B.over || done) return;
       if (B.stage === 'speak') {
         if (practice) {
-          speak('STAND FAST.', 800);
-          ask();
+          askAgain('STAND FAST.');
         } else {
           gig('STAND FAST.');
-          if (!B.over) ask();
+          if (!B.over) askAgain('STAND FAST.');
         }
         return;
       }
@@ -308,14 +314,13 @@ export function runBilletBoard(container, character) {
         }
         if (B.ms <= 0) {
           if (practice) {
-            speak('AGAIN.', 800);
-            ask();
+            askAgain('AGAIN.');
           } else {
             gig('TOO SLOW.');
             if (!B.over) {
               B.index += 1;
               if (B.index >= B.questions.length) finish('done');
-              else ask();
+              else askAgain('TOO SLOW.');
             }
           }
         }

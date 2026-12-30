@@ -34,6 +34,8 @@ export class Player extends THREE.Group {
     this.paused = false;
     /** Bumped on every walkTo so the camera can tell a new walk order apart from an ongoing one. */
     this.walkOrder = 0;
+    /** Extra walk multiplier from terrain and keepsakes (ice skates on frozen ground). */
+    this.terrainWalk = 1;
     /** @type {{ id: number, x: number, y: number } | null} */
     this._press = null;
 
@@ -49,7 +51,7 @@ export class Player extends THREE.Group {
 
   getWalkSpeed() {
     const dex = this.character?.stats?.dexterity ?? BASE_STAT;
-    return BASE_WALK_SPEED * dexterityToWalkSpeedMultiplier(dex) * getAilmentWalkMultiplier(this.character);
+    return BASE_WALK_SPEED * dexterityToWalkSpeedMultiplier(dex) * getAilmentWalkMultiplier(this.character) * (this.terrainWalk ?? 1);
   }
 
   /**

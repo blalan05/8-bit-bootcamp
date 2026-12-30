@@ -5,7 +5,7 @@
  * Field campaigns play the same call in a tent: names, then the box from home.
  */
 import { buildActivityResult } from '../../activityRegistry.js';
-import { mountGame, setMeter, createLoop, avgStatT } from '../lib/minigameKit.js';
+import { mountGame, setMeter, createLoop, avgStatT, intelWindowBonus } from '../lib/minigameKit.js';
 import { declarePadKeys } from '../lib/touchPad.js';
 import { px, clamp, recruitColors } from '../lib/pixelArt.js';
 import { drawBubble, drawPixelText, textWidth } from '../lib/diVoice.js';
@@ -86,7 +86,7 @@ export function runMailCall(container, character) {
   const who = lastOf(character?.name);
   const home = getCharacterHometown(character)?.short ?? 'home';
   const leadT = avgStatT(character, ['leadership']);
-  const windowMs = Math.round(800 + 750 * leadT);
+  let windowMs = Math.round(800 + 750 * leadT);
   const me = recruitColors(character);
 
   return new Promise(resolve => {
@@ -94,6 +94,7 @@ export function runMailCall(container, character) {
       title: 'Mail Call',
       hint: '<strong>Space</strong> sounds off on your name · <strong>A</strong> / <strong>D</strong> face a Marine · <strong>Space</strong> hands a cookie · <strong>W</strong> closes the box'
     });
+    windowMs = Math.round(windowMs * intelWindowBonus(ui, 'word is they call the names slow. Extra time to answer.'));
     const { stage, status } = mountStage(ui);
     status.classList.add('mg-exam-q');
     const undeclare = declarePadKeys(KEYS);

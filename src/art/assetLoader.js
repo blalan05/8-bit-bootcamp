@@ -10,7 +10,7 @@
 import * as THREE from 'three';
 import artBible from '../../assets/art/artBible.json';
 import manifest from '../../assets/art/spriteManifest.json';
-import { shadeBuilding, shadeCharacter, shadeGround } from './spriteShading.js';
+import { hasCutout, shadeBuilding, shadeCharacter, shadeGround } from './spriteShading.js';
 import { applyGroundLighting } from '../maps/mapLighting.js';
 
 /** Fixed camera angles for the 2:1 dimetric view. Billboards use ISO_YAW to face the camera. */
@@ -109,7 +109,11 @@ export function getTileMaterial(spriteId, repeat) {
   texture.wrapT = THREE.RepeatWrapping;
   texture.repeat.set(repeat, repeat);
 
-  const material = applyGroundLighting(new THREE.MeshBasicMaterial({ map: texture }));
+  // Without alphaTest, see-through pixels in marker sprites render solid black.
+  const material = applyGroundLighting(new THREE.MeshBasicMaterial({
+    map: texture,
+    alphaTest: hasCutout(definitions[spriteId]) ? 0.5 : 0
+  }));
   material.userData.shared = true;
   materialCache.set(key, material);
   return material;

@@ -124,6 +124,7 @@ export class SandboxController {
     this.player.character = this.character;
     this.player.updateAppearance();
     this.recruitHUD.update(this.character);
+    this.keepsakeSystem?.updateCharacter(this.character);
     saveSlot(this.slotIndex, this.character);
   }
 

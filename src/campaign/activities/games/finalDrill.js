@@ -263,6 +263,8 @@ export function runFinalDrill(container, character) {
       B.grade = kind;
       apply(call.id, you());
       B.index += 1;
+      // The move is banked; a stray press before the next call must not undo it.
+      B.pose = null;
       B.dressed = false;
       B.followAt = t + FOLLOW_MS;
       if (kind === 'sharp') speak('SHARP.', 700);

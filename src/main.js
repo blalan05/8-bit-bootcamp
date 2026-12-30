@@ -23,6 +23,8 @@ import { ISO_PITCH } from './art/assetLoader.js';
 import { CampaignController } from './campaign/campaignController.js';
 import { SandboxController } from './campaign/sandboxController.js';
 import { HydrationSystem } from './campaign/hydration.js';
+import { KeepsakeSystem } from './campaign/keepsakePickups.js';
+import { keepsakeWalkMultiplier } from './campaign/keepsakes.js';
 import { ensureCampaign, isSandbox, createInitialCampaign } from './campaign/campaignState.js';
 import { ExplorationTracker } from './maps/exploration.js';
 import { GameMenu } from './ui/gameMenu.js';
@@ -58,6 +60,7 @@ let debugTileEl;
 let perfStats;
 let gameController;
 let hydrationSystem;
+let keepsakeSystem;
 let exploration;
 let gameMenu;
 const clock = new THREE.Clock();
@@ -128,7 +131,7 @@ async function boot() {
       const campaign = await showCampaignSelect();
       if (!campaign) continue;
 
-      const character = await showCharacterCreation(result.slotIndex);
+      const character = await showCharacterCreation(result.slotIndex, campaign);
       if (!character) continue;
 
       let cleared;
@@ -177,6 +180,9 @@ function endGameSession() {
 
   hydrationSystem?.dispose();
   hydrationSystem = null;
+
+  keepsakeSystem?.dispose();
+  keepsakeSystem = null;
 
   player?.dispose();
   player = null;
@@ -300,6 +306,7 @@ function startGame(character) {
     tileLoader.setMap(newMapName);
     scene.background = new THREE.Color(getMapBackground(newMapName));
     hydrationSystem?.updateBounds?.(newBounds);
+    keepsakeSystem?.setMap(tileLoader.getParsedMap(), newMapName);
     return tileLoader.getParsedMap();
   };
 
@@ -335,6 +342,17 @@ function startGame(character) {
     gameController.hydrationSystem = hydrationSystem;
   }
 
+  keepsakeSystem = new KeepsakeSystem({
+    character: gameController.character,
+    player,
+    mapContainer,
+    parsedMap,
+    mapName,
+    getBusy: () => gameController.busy,
+    onCharacterUpdate: (c) => gameController.updateCharacter(c)
+  });
+  gameController.keepsakeSystem = keepsakeSystem;
+
   exploration = new ExplorationTracker({
     getCharacter: () => gameController.character,
     getParsedMap: () => tileLoader.getParsedMap(),
@@ -348,7 +366,10 @@ function startGame(character) {
     getCharacter: () => gameController.character,
     getParsedMap: () => tileLoader.getParsedMap(),
     getObjective: () => (gameController.awaitingProximity ? gameController.currentDayDef : null),
-    getPickups: () => (hydrationSystem?.isActive ? hydrationSystem.pickups : []),
+    getPickups: () => [
+      ...(hydrationSystem?.isActive ? hydrationSystem.pickups.map(p => ({ ...p, kind: 'supply' })) : []),
+      ...(keepsakeSystem?.pickups ?? [])
+    ],
     canOpen: () => !gameController.busy && !gameController.runEnded
       && !document.querySelector('.menu-overlay:not(.game-menu)')
   });
@@ -388,6 +409,7 @@ function animate() {
   const dt = clock.getDelta();
   player.update(dt);
   hydrationSystem?.update(dt);
+  keepsakeSystem?.update(dt);
   gameController?.updateProximity();
   exploration?.update();
   cameraRig.update(dt);
@@ -400,6 +422,7 @@ function animate() {
     const objects = parsedMap.tiles[key] ?? [];
     const names = objects.map(o => o.name).filter(Boolean);
     debugTileEl.textContent = names.length > 0 ? names.join(' · ') : `Tile ${key}`;
+    player.terrainWalk = keepsakeWalkMultiplier(gameController.character, parsedMap, player.position.x, player.position.z);
   } else {
     debugTileEl.textContent = '--';
   }

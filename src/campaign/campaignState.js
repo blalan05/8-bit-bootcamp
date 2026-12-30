@@ -37,6 +37,8 @@ export function createInitialCampaign(overrides = {}) {
     lessons: {},
     /** One-time tutorial briefings already shown: { [key]: true } */
     briefed: {},
+    /** Keepsakes found or earned this run: { [id]: { source, mapName, at } } */
+    keepsakes: {},
     /** Current illness or injury: { id, daysLeft, treated } (see ailments.js) */
     ailment: null,
     /** Day id of the last morning sick call, so reloads don't re-roll it. */
@@ -62,7 +64,8 @@ export function ensureCampaign(character) {
       itUsed: { ...campaign.itUsed },
       explored: { ...campaign.explored },
       lessons: { ...campaign.lessons },
-      briefed: { ...campaign.briefed }
+      briefed: { ...campaign.briefed },
+      keepsakes: { ...campaign.keepsakes }
     }
   };
 }

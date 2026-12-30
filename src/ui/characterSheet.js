@@ -14,6 +14,7 @@ import { getTotalWeeks } from '../campaign/campaignData.js';
 import { escapeHtml } from './html.js';
 import { getAilment, describeEffects } from '../campaign/ailments.js';
 import { displayRank, getPerks, perkName, perkUsesLeft, perkUsesPerOperation, describeNextPromotion, rankedName, billetName, PERK_INFO } from '../campaign/rank.js';
+import { getFoundKeepsakes } from '../campaign/keepsakes.js';
 
 const STAT_NAMES = {
   strength: 'Strength',
@@ -128,6 +129,17 @@ export function renderCharacterSheet(container, ctx) {
         ${nextPromotion ? `<p class="recruiter-copy recruiter-copy--small">Next: ${nextPromotion}</p>` : ''}`
     : '';
 
+  const keepsakes = getFoundKeepsakes(character);
+  const kitSection = `
+        <h3 class="sheet-heading">Kit <span class="journal-count">${keepsakes.length}</span></h3>
+        ${keepsakes.length
+          ? `<div class="sheet-kit">${keepsakes.map(item => `
+              <article class="sheet-kit-item">
+                <h4>${escapeHtml(item.name)}</h4>
+                <p>${escapeHtml(item.blurb)}</p>
+              </article>`).join('')}</div>`
+          : '<p class="recruiter-copy recruiter-copy--small">Walk the map for pocket finds. Some kit is earned.</p>'}`;
+
   container.innerHTML = `
     <div class="sheet">
       <div class="sheet-portrait-col">
@@ -150,6 +162,8 @@ export function renderCharacterSheet(container, ctx) {
         <p class="sheet-derived">Walk speed ${walkPct}% (from DEX)</p>
 
         ${rankSection}
+
+        ${kitSection}
 
         <h3 class="sheet-heading">Service Record</h3>
         <div class="sheet-record">${record}</div>

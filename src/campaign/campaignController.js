@@ -21,6 +21,7 @@ import {
   showTheaterTransition, showPromotion, showMeritoriousBoard
 } from './scheduleUI.js';
 import { getCampaignMapName, getCampaignMapNameForWeek, getTheaterTransitionForWeek, getCampaignForCharacter } from '../campaigns/campaignRegistry.js';
+import { grantKeepsake } from './keepsakes.js';
 import { runActivity } from './runActivity.js';
 import { offerSideQuest } from './sideQuests/sideQuestRegistry.js';
 import { awardGrit } from './metaProgress.js';
@@ -120,6 +121,7 @@ export class CampaignController {
     this.player.updateAppearance();
     this.recruitHUD.update(this.character);
     this.hydrationSystem?.updateCharacter(this.character);
+    this.keepsakeSystem?.updateCharacter(this.character);
     // The slot of an ended run is already deleted; never write it back.
     if (!this.runEnded) saveSlot(this.slotIndex, this.character);
   }
@@ -144,7 +146,10 @@ export class CampaignController {
       this.updateCharacter(board.character);
       await showMeritoriousBoard(this.character, board);
     }
-    const graduated = graduateCampaign(this.character);
+    let graduated = graduateCampaign(this.character);
+    if (getCampaignForCharacter(this.character).usesRecruiter) {
+      graduated = grantKeepsake(graduated, 'ega', 'graduation');
+    }
     // Save before the dialog so a reload can't award the grit twice.
     this.updateCharacter(graduated);
     awardGrit(graduated, { graduated: true });
@@ -217,6 +222,18 @@ export class CampaignController {
         return;
       }
 
+      // Days inserted into the schedule shift an older save's position. Settle any owed
+      // aftermath by id, then go back for the first day that has no result.
+      const { completed, pendingAftermath, dayInWeek } = this.character.campaign;
+      const owed = pendingAftermath && weekDef.days.find(d => d.id === pendingAftermath);
+      if (owed && completed[owed.id]) {
+        this.busy = true;
+        this.player.inputEnabled = false;
+        if (await this.runAftermath(owed)) return;
+      }
+      const missed = weekDef.days.slice(0, dayInWeek - 1).findIndex(d => !completed[d.id]);
+      if (missed >= 0) this.updateCharacter(withCampaign(this.character, { dayInWeek: missed + 1 }));
+
       const dayDef = getDayDefinition(
         this.character.campaign.week,
         this.character.campaign.dayInWeek,
@@ -228,9 +245,6 @@ export class CampaignController {
         // Reloaded after this day's activity: finish whatever was still owed.
         this.busy = true;
         this.player.inputEnabled = false;
-        if (this.character.campaign.pendingAftermath === dayDef.id) {
-          if (await this.runAftermath(dayDef)) return;
-        }
         await this.finishDay(weekDef);
         if (this.runEnded) return;
         continue;
