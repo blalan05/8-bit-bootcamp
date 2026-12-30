@@ -1,5 +1,6 @@
 import { completeSideQuest } from '../campaignState.js';
 import { NcoScene } from '../../recruiter/ncoScene.js';
+import { MOH_CAMPAIGNS } from '../../campaigns/moh/mohCampaigns.js';
 
 /** @type {Record<string, { id: string, title: string, run: Function }>} */
 export const SIDE_QUEST_REGISTRY = {
@@ -663,7 +664,13 @@ export const SIDE_QUEST_REGISTRY = {
         ]
       }}
     ])
-  }
+  },
+  // Medal of Honor expeditions define their quests in their data files.
+  ...Object.fromEntries(MOH_CAMPAIGNS.flatMap(campaign => campaign.quests.map(q => [q.id, {
+    id: q.id,
+    title: q.title,
+    run: (c) => runDialogueQuest(c, q.storageId, q.title, q.script, campaign.briefing.officer)
+  }])))
 };
 
 export function getSideQuest(questId) {
@@ -676,8 +683,9 @@ export function getSideQuest(questId) {
  * @param {string} questStorageId
  * @param {string} title
  * @param {Array} script
+ * @param {string} [speaker]
  */
-function runDialogueQuest(character, questStorageId, title, script) {
+function runDialogueQuest(character, questStorageId, title, script, speaker) {
   return new Promise(resolve => {
     const overlay = document.createElement('div');
     overlay.className = 'menu-overlay';
@@ -692,6 +700,7 @@ function runDialogueQuest(character, questStorageId, title, script) {
     document.body.appendChild(overlay);
     const bodyEl = overlay.querySelector('#sq-body');
     const scene = new NcoScene(bodyEl);
+    if (speaker) bodyEl.querySelector('.nco-nameplate').textContent = speaker;
 
     (async () => {
       let reward = { readiness: 2 };

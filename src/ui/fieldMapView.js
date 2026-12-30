@@ -22,7 +22,14 @@ const MAP_TITLES = {
   derne: 'Derne',
   belleauwood: 'Belleau Wood',
   nicaragua: 'Nicaragua',
-  mogadishu: 'Mogadishu'
+  mogadishu: 'Mogadishu',
+  drewrysbluff: 'Drewry\'s Bluff',
+  cuzco: 'Cuzco Well',
+  peking: 'Peking',
+  villers: 'Villers-Cotterêts',
+  hill488: 'Hill 488',
+  karabilah: 'Karabilah',
+  ganjgal: 'Ganjgal'
 };
 
 const SPRITE_COLORS = {

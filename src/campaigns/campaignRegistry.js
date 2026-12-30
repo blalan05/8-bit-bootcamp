@@ -7,6 +7,7 @@ import { TRIPOLI_OPERATIONS } from './tripoli/tripoliData.js';
 import { BELLEAU_OPERATIONS } from './belleau/belleauData.js';
 import { NICARAGUA_OPERATIONS } from './nicaragua/nicaraguaData.js';
 import { SOMALIA_OPERATIONS } from './somalia/somaliaData.js';
+import { MOH_CAMPAIGNS } from './moh/mohCampaigns.js';
 
 /** @typedef {'available' | 'comingSoon'} CampaignStatus */
 
@@ -35,7 +36,14 @@ export const MAP_BACKGROUNDS = {
   derne: 0x5a4f3c,
   belleauwood: 0x3f4530,
   nicaragua: 0x2f4a2c,
-  mogadishu: 0x5c4f38
+  mogadishu: 0x5c4f38,
+  drewrysbluff: 0x3c4a3a,
+  cuzco: 0x4a4a2c,
+  peking: 0x5a5040,
+  villers: 0x3a4430,
+  hill488: 0x3a4a2a,
+  karabilah: 0x5e5038,
+  ganjgal: 0x5a5044
 };
 
 /** @type {Record<string, object>} */
@@ -433,10 +441,15 @@ export const CAMPAIGNS = {
       ],
       footer: 'Restore Hope — handoff complete. Free roam or deploy again.'
     }
-  }
+  },
+  ...Object.fromEntries(MOH_CAMPAIGNS.map(c => [c.id, c]))
 };
 
-export const CAMPAIGN_ORDER = ['bootcamp', 'tripoli', 'belleau', 'nicaragua', 'wwii', 'korea', 'vietnam', 'somalia', 'iraq'];
+export const CAMPAIGN_ORDER = [
+  'bootcamp', 'tripoli', 'mackie', 'quick', 'daly', 'belleau', 'cukela', 'nicaragua',
+  'wwii', 'basilone', 'lucas', 'korea', 'lopez', 'howard', 'vietnam', 'somalia',
+  'iraq', 'dunham', 'meyer'
+];
 
 const DEFAULT_CAMPAIGN_ID = 'bootcamp';
 

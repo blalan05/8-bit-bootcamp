@@ -25,9 +25,10 @@ const MEDICAL_HOLD_READINESS = -10;
 /** `?sick=always` / `?sick=severe` in dev, for testing. */
 const SICK_DEBUG = import.meta.env?.DEV ? new URLSearchParams(window.location.search).get('sick') : null;
 
-const FIELD = ['tripoli', 'belleau', 'nicaragua', 'wwii', 'korea', 'vietnam', 'somalia', 'iraq'];
+const FIELD = ['tripoli', 'belleau', 'nicaragua', 'wwii', 'korea', 'vietnam', 'somalia', 'iraq',
+  'mackie', 'quick', 'daly', 'cukela', 'basilone', 'lucas', 'lopez', 'howard', 'dunham', 'meyer'];
 const ALL = ['bootcamp', ...FIELD];
-const MALARIAL = ['wwii', 'vietnam', 'nicaragua', 'somalia'];
+const MALARIAL = ['wwii', 'vietnam', 'nicaragua', 'somalia', 'quick', 'basilone', 'howard'];
 
 /**
  * @typedef {object} Ailment
@@ -56,7 +57,7 @@ export const AILMENTS = {
     onset: 'A hacking cough has been moving bunk to bunk for a week. Now it\'s yours.'
   },
   flu: {
-    name: 'Flu', where: ['bootcamp', 'belleau', 'korea', 'iraq'], weight: 3, days: [3, 4],
+    name: 'Flu', where: ['bootcamp', 'belleau', 'korea', 'iraq', 'cukela', 'lopez', 'dunham'], weight: 3, days: [3, 4],
     stats: { endurance: -2, strength: -1 }, drain: 1.3, escalatesTo: 'pneumonia',
     onset: 'Fever, chills, and every muscle aches. You still have to be standing tall at formation.'
   },
@@ -76,7 +77,7 @@ export const AILMENTS = {
     onset: 'Too many miles on the pavement. Your shins throb from the first step of the morning run.'
   },
   stomachBug: {
-    name: 'Stomach Bug', where: ['bootcamp', 'korea', 'iraq'], weight: 3, days: [2, 2],
+    name: 'Stomach Bug', where: ['bootcamp', 'korea', 'iraq', 'lopez', 'dunham', 'meyer'], weight: 3, days: [2, 2],
     stats: { strength: -1, endurance: -1 }, drain: 1.5,
     onset: 'Something at chow disagreed with you. Violently.'
   },
@@ -91,7 +92,7 @@ export const AILMENTS = {
     onset: 'Your hand got caught between a crate and a truck bed. Two fingers point the wrong way.'
   },
   dysentery: {
-    name: 'Dysentery', where: ['tripoli', 'belleau', 'nicaragua', 'wwii', 'vietnam', 'somalia', 'iraq'], weight: 4, days: [3, 4],
+    name: 'Dysentery', where: ['tripoli', 'belleau', 'nicaragua', 'wwii', 'vietnam', 'somalia', 'iraq', 'mackie', 'quick', 'daly', 'cukela', 'basilone', 'lucas', 'howard', 'dunham', 'meyer'], weight: 4, days: [3, 4],
     stats: { strength: -1, endurance: -2 }, drain: 1.6, escalatesTo: 'typhoid',
     onset: 'You have dysentery. The water looked clean enough.'
   },
@@ -101,12 +102,12 @@ export const AILMENTS = {
     onset: 'The mosquitoes finally got you. Shaking chills, then fever, then chills again.'
   },
   jungleRot: {
-    name: 'Jungle Rot', where: ['wwii', 'vietnam', 'nicaragua'], weight: 3, days: [3, 4],
+    name: 'Jungle Rot', where: ['wwii', 'vietnam', 'nicaragua', 'basilone', 'howard'], weight: 3, days: [3, 4],
     stats: { dexterity: -1 }, walk: 0.85,
     onset: 'Your feet haven\'t been dry in a week. The skin is starting to come off with your socks.'
   },
   trenchFoot: {
-    name: 'Trench Foot', where: ['belleau', 'korea'], weight: 3, days: [3, 4],
+    name: 'Trench Foot', where: ['belleau', 'korea', 'cukela'], weight: 3, days: [3, 4],
     stats: { dexterity: -1, endurance: -1 }, walk: 0.8,
     onset: 'Cold, wet boots for days on end. Your feet are numb, swollen, and turning colors.'
   },
@@ -116,22 +117,22 @@ export const AILMENTS = {
     onset: 'Your fingers went white on watch last night. They\'re working again. Mostly.'
   },
   spanishFlu: {
-    name: 'Spanish Flu', where: ['belleau'], weight: 2, days: [3, 4],
+    name: 'Spanish Flu', where: ['belleau', 'cukela'], weight: 2, days: [3, 4],
     stats: { endurance: -2, strength: -2 }, escalatesTo: 'pneumonia',
     onset: 'The new influenza is tearing through the brigade. It has found you.'
   },
   trenchFever: {
-    name: 'Trench Fever', where: ['belleau'], weight: 2, days: [3, 5],
+    name: 'Trench Fever', where: ['belleau', 'cukela'], weight: 2, days: [3, 5],
     stats: { strength: -1, endurance: -1 },
     onset: 'Lice in every seam of your uniform, and now a fever that comes and goes.'
   },
   scurvy: {
-    name: 'Scurvy', where: ['tripoli'], weight: 2, days: [4, 5],
+    name: 'Scurvy', where: ['tripoli', 'mackie'], weight: 2, days: [4, 5],
     stats: { strength: -1, endurance: -1 },
     onset: 'Weeks of hardtack and salt pork. Your gums are bleeding and old cuts won\'t close.'
   },
   sandflyFever: {
-    name: 'Sandfly Fever', where: ['tripoli', 'iraq'], weight: 2, days: [2, 3],
+    name: 'Sandfly Fever', where: ['tripoli', 'iraq', 'dunham', 'meyer'], weight: 2, days: [2, 3],
     stats: { endurance: -1, intelligence: -1 },
     onset: 'Tiny bites around your ankles, then a pounding headache and fever.'
   },
@@ -141,7 +142,7 @@ export const AILMENTS = {
     onset: 'Two puncture marks above your boot, and the leg is swelling fast.'
   },
   heatRash: {
-    name: 'Heat Rash', where: ['tripoli', 'somalia', 'iraq'], weight: 3, days: [2, 3],
+    name: 'Heat Rash', where: ['tripoli', 'somalia', 'iraq', 'mackie', 'quick', 'daly', 'dunham', 'meyer'], weight: 3, days: [2, 3],
     stats: { dexterity: -1 },
     onset: 'Prickly heat everywhere your gear touches. Which is everywhere.'
   }
@@ -162,11 +163,11 @@ export const SEVERE_AILMENTS = {
     onset: 'The cough went deep into your lungs. You can\'t catch your breath standing still.'
   },
   typhoid: {
-    name: 'Typhoid Fever', where: ['tripoli', 'belleau', 'nicaragua'], weight: 1,
+    name: 'Typhoid Fever', where: ['tripoli', 'belleau', 'nicaragua', 'mackie', 'quick', 'daly', 'cukela'], weight: 1,
     onset: 'A fever that won\'t break and a rash across your chest. The surgeon wants you off the line.'
   },
   cholera: {
-    name: 'Cholera', where: ['tripoli'], weight: 1,
+    name: 'Cholera', where: ['tripoli', 'daly'], weight: 1,
     onset: 'Bad water at the last well. You can\'t keep anything in.'
   },
   cerebralMalaria: {

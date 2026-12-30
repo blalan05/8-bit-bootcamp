@@ -4,6 +4,7 @@ import { isSandbox, isGraduated, isSideQuestDone } from '../campaign/campaignSta
 import { getFieldNote, getLearnedFieldNotes, getLessonsLearned } from '../campaign/fieldNotes.js';
 import { getFoundKeepsakes } from '../campaign/keepsakes.js';
 import { escapeHtml } from './html.js';
+import { recipientCredit, renderCitation } from './citationView.js';
 
 const GRADE_LABELS = { honor: 'HONOR', passing: 'PASS', unsat: 'UNSAT' };
 
@@ -18,7 +19,8 @@ function renderOrders(character, objective) {
   if (isGraduated(character)) {
     const campaign = getCampaignForCharacter(character);
     const earned = campaign.usesRecruiter === false ? 'Campaign honors:' : 'You earned the title';
-    return `<p class="recruiter-copy">${escapeHtml(campaign.completion?.title ?? 'Campaign')} complete. ${earned} <strong>${escapeHtml(character.honorsTitle ?? 'Marine')}</strong>.</p>`;
+    const credit = campaign.recipient ? ` ${escapeHtml(recipientCredit(campaign.recipient))}` : '';
+    return `<p class="recruiter-copy">${escapeHtml(campaign.completion?.title ?? 'Campaign')} complete. ${earned} <strong>${escapeHtml(character.honorsTitle ?? 'Marine')}</strong>.${credit}</p>`;
   }
   if (!objective) {
     return '<p class="recruiter-copy recruiter-copy--small">Stand by for orders.</p>';
@@ -82,6 +84,13 @@ function renderSchedule(character) {
   }).join('');
 }
 
+/** The recipient's citation stays in the journal once the expedition is complete. */
+function renderJournalCitation(character) {
+  const { recipient } = getCampaignForCharacter(character);
+  if (!recipient || isSandbox(character) || !isGraduated(character)) return '';
+  return `<h3 class="sheet-heading">Citation</h3>${renderCitation(recipient)}`;
+}
+
 function renderQuestLog(character, objective) {
   const sandbox = isSandbox(character);
   const available = !sandbox && !isGraduated(character)
@@ -91,6 +100,7 @@ function renderQuestLog(character, objective) {
   return `
     <h3 class="sheet-heading">Current Orders</h3>
     <div class="journal-card">${renderOrders(character, objective)}</div>
+    ${renderJournalCitation(character)}
 
     ${available.length ? `
       <h3 class="sheet-heading">Side Quests</h3>
@@ -179,6 +189,7 @@ function renderKnowledge(character) {
     : '<p class="recruiter-copy recruiter-copy--small">Pocket finds and earned kit show up here.</p>';
 
   return `
+    ${renderJournalCitation(character)}
     ${brief}
     <h3 class="sheet-heading">Field Manual ${count != null ? `<span class="journal-count">${count}</span>` : ''}</h3>
     ${noteList}

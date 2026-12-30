@@ -39,8 +39,18 @@ const SKINS = {
   tripoli: { sky: '#d0c090', deck: '#a89060', rail: '#5a4830', title: 'ALEXANDRIA' },
   belleau: { sky: '#8a9aaa', deck: '#5a5648', rail: '#322e28', title: 'TRANSPORT' },
   nicaragua: { sky: '#6a9a68', deck: '#4a5a38', rail: '#2a3220', title: 'CAMP' },
-  somalia: { sky: '#c8b888', deck: '#8a7850', rail: '#4a3c28', title: 'STAGING' }
+  somalia: { sky: '#c8b888', deck: '#8a7850', rail: '#4a3c28', title: 'STAGING' },
+  mackie: { sky: '#7a8a98', deck: '#5a5c60', rail: '#2c2e32', title: 'USS GALENA' },
+  quick: { sky: '#5aa0c0', deck: '#9a8a60', rail: '#4a4028', title: 'GUANTANAMO' },
+  daly: { sky: '#b0a080', deck: '#7a6a58', rail: '#3e342a', title: 'PEKING' },
+  cukela: { sky: '#3a4458', deck: '#4a4a38', rail: '#26261c', title: 'FOREST ROAD' },
+  howard: { sky: '#7aa088', deck: '#4e5a3a', rail: '#2a3220', title: 'CHU LAI' },
+  dunham: { sky: '#c8b890', deck: '#8a7a58', rail: '#4a4030', title: 'HUSAYBAH' },
+  meyer: { sky: '#8090a8', deck: '#7a6c58', rail: '#3e362c', title: 'CAMP JOYCE' }
 };
+SKINS.basilone = SKINS.wwii;
+SKINS.lucas = SKINS.wwii;
+SKINS.lopez = SKINS.korea;
 
 function shuffle(list) {
   const a = list.slice();

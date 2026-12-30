@@ -4,6 +4,8 @@ import {
 } from '../lib/minigameKit.js';
 import { runLandNav } from './phaseBGames.js';
 import { escapeHtml } from '../../../ui/html.js';
+import { renderCitation } from '../../../ui/citationView.js';
+import { getCampaignForCharacter } from '../../../campaigns/campaignRegistry.js';
 
 export { runHumpPrep } from './humpHike.js';
 
@@ -35,15 +37,20 @@ export async function runMissionBriefing(container, character, dayMeta = {}) {
   const story = (dayMeta.briefing ?? '').replace(/^Report to [^.]*\.\s*/, '')
     || 'The unit gathers. Word comes down the line about what happens next.';
   const readiness = character.campaign?.readiness ?? 0;
+  // Medal of Honor expeditions use this beat to read the citation. Sandbox runs pass no briefing.
+  const { recipient } = getCampaignForCharacter(character);
+  const body = recipient
+    ? `${dayMeta.briefing ? `<p class="recruiter-copy">${escapeHtml(story)}</p>` : ''}${renderCitation(recipient)}`
+    : `<p class="recruiter-copy">${escapeHtml(story)}</p>
+        <p class="recruiter-copy">The Marines around you have been through it together. Unit readiness: ${readiness}%.</p>`;
   return new Promise(resolve => {
     const overlay = document.createElement('div');
     overlay.className = 'menu-overlay';
     overlay.innerHTML = `
       <div class="menu-panel schedule-panel">
         <h2 class="menu-title">${escapeHtml(dayMeta.title ?? 'Mission Briefing')}</h2>
-        <p class="menu-subtitle">${escapeHtml(character.name)} — ${escapeHtml(dayMeta.locationName ?? 'Command Post')}</p>
-        <p class="recruiter-copy">${escapeHtml(story)}</p>
-        <p class="recruiter-copy">The Marines around you have been through it together. Unit readiness: ${readiness}%.</p>
+        <p class="menu-subtitle">${recipient ? escapeHtml(recipient.action[0].toUpperCase() + recipient.action.slice(1)) : `${escapeHtml(character.name)} — ${escapeHtml(dayMeta.locationName ?? 'Command Post')}`}</p>
+        ${body}
         <div class="schedule-actions">
           <button type="button" class="btn btn-primary" id="briefing-ok">Carry On</button>
         </div>

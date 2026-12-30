@@ -4,6 +4,7 @@
  */
 
 import { getCampaignForCharacter, getCampaignWeeks } from '../campaigns/campaignRegistry.js';
+import { MOH_CAMPAIGNS } from '../campaigns/moh/mohCampaigns.js';
 import { dutyActivityId } from './rank.js';
 
 /**
@@ -378,7 +379,9 @@ export const CAMPAIGN_FIELD_NOTES = {
       topic: 'Attacking in a Different Direction',
       text: '"Retreat, hell! We\'re not retreating, we\'re just advancing in a different direction." That line is attributed to Maj. Gen. Oliver P. Smith, who led the 1st Marine Division out of the Chosin trap in December 1950.'
     }
-  }
+  },
+  // Each Medal of Honor expedition carries its own notes in its data file.
+  ...Object.fromEntries(MOH_CAMPAIGNS.map(c => [c.id, c.fieldNotes]))
 };
 
 /**

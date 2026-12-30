@@ -88,10 +88,13 @@ export function runActivity(character, activityId, dayMeta = {}) {
     const themedStats = dayMeta.stats ?? [];
     const field = isFieldCampaign(character);
     const tagline = activity.subtitle.split(' — ')[1] ?? activity.subtitle;
+    const reskin = getCampaignForCharacter(character).activityCopy?.[activityId];
     const subtitle = field && dayMeta.locationName
-      ? `${dayMeta.locationName} — ${activity.fieldTagline ?? tagline}`
-      : activity.subtitle;
-    const intro = field ? (activity.fieldIntro ?? activity.intro) : activity.intro;
+      ? `${dayMeta.locationName} — ${reskin?.tagline ?? activity.fieldTagline ?? tagline}`
+      : reskin?.tagline
+        ? reskin.tagline[0].toUpperCase() + reskin.tagline.slice(1)
+        : activity.subtitle;
+    const intro = reskin?.intro ?? (field ? (activity.fieldIntro ?? activity.intro) : activity.intro);
     const resourceLabel = getCampaignClimate(character).resourceLabel.toLowerCase();
     const it = field
       ? {
@@ -108,6 +111,7 @@ export function runActivity(character, activityId, dayMeta = {}) {
     const intelName = hasPerk(character, 'underground') ? perkName(character, 'underground') : null;
     setGameAssist(intelName);
     const scheduled = Boolean(dayMeta.dayId) && !/^(promo|duty)_/.test(String(dayMeta.dayId));
+    const citationBeat = Boolean(getCampaignForCharacter(character).recipient) && activityId === 'missionBriefing';
 
     function cleanup(resultCharacter) {
       setGameTitleOverride(null);
@@ -230,7 +234,7 @@ export function runActivity(character, activityId, dayMeta = {}) {
     }
 
     function intelHtml() {
-      if (!intelName) return '';
+      if (!intelName || citationBeat) return '';
       const note = getFieldNote(getCampaignForCharacter(character).id, activityId);
       return note
         ? `<p class="recruiter-copy recruiter-copy--small"><strong>${intelName}:</strong> ${note.text}</p>`
@@ -252,7 +256,7 @@ export function runActivity(character, activityId, dayMeta = {}) {
     }
 
     function perkButtonsHtml() {
-      if (!scheduled) return '';
+      if (!scheduled || citationBeat) return '';
       return ['skate', 'delegate']
         .filter(perk => hasPerk(workingCharacter, perk))
         .map(perk => {
@@ -272,7 +276,7 @@ export function runActivity(character, activityId, dayMeta = {}) {
       titleEl.textContent = dayMeta.title ?? activity.title;
       subtitleEl.textContent = subtitle;
       bodyEl.innerHTML = `<p class="recruiter-copy">${touchCopy(intro)}</p>${ailmentHtml()}${kitHtml()}${intelHtml()}`;
-      actionsEl.innerHTML = `${perkButtonsHtml()}<button type="button" class="btn btn-primary" id="activity-begin">${activity.beginLabel ?? 'Begin'}</button>`;
+      actionsEl.innerHTML = `${perkButtonsHtml()}<button type="button" class="btn btn-primary" id="activity-begin">${reskin?.beginLabel ?? activity.beginLabel ?? 'Begin'}</button>`;
       actionsEl.querySelectorAll('[data-perk]').forEach(btn => {
         btn.addEventListener('click', () => usePerk(btn.dataset.perk), { once: true });
       });

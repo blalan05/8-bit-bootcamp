@@ -1,5 +1,6 @@
 import { getCampaignForCharacter, getCampaignClimate } from '../campaigns/campaignRegistry.js';
 import { escapeHtml } from '../ui/html.js';
+import { recipientCredit } from '../ui/citationView.js';
 import { perkName, PERK_INFO, rankedName } from './rank.js';
 
 /**
@@ -221,7 +222,9 @@ export function showGraduation(character) {
   const readiness = character.campaign?.readiness ?? 0;
   const completed = Object.keys(character.campaign?.completed ?? {}).length;
   const dayLabel = field ? 'Missions completed' : 'Training days';
-  const honorsCopy = field
+  const honorsCopy = campaign.recipient
+    ? `Campaign honors: <strong>${escapeHtml(honors)}</strong>. ${escapeHtml(recipientCredit(campaign.recipient))}`
+    : field
     ? `Campaign honors: <strong>${honors}</strong>. The battle streamer goes on the colors.`
     : `You have earned the title <strong>${honors}</strong>.`;
 

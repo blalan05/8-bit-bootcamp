@@ -35,11 +35,13 @@ export function showDeploymentBriefing(character, campaign) {
       const nameplate = bodyEl.querySelector('.nco-nameplate');
       if (nameplate) nameplate.textContent = briefing.officer ?? 'Briefing Officer';
 
-      await scene.say(`Marine ${character.name}, the ${campaign.title} briefing is now in effect.`);
+      await scene.say(campaign.recipient
+        ? `Marine ${character.name}, listen up. ${campaign.subtitle}.`
+        : `Marine ${character.name}, the ${campaign.title} briefing is now in effect.`);
       for (const line of briefing.lines ?? []) {
         await scene.say(line);
       }
-      await scene.say(`Good luck, Marine. ${campaign.subtitle}.`);
+      await scene.say(campaign.recipient ? 'Good luck, Marine.' : `Good luck, Marine. ${campaign.subtitle}.`);
 
       scene.dispose();
       actionsEl.innerHTML = `

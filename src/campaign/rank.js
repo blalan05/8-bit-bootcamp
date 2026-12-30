@@ -30,7 +30,17 @@ const CAMPAIGN_LADDER = {
   korea: 'interwar',
   vietnam: 'modern',
   somalia: 'modern',
-  iraq: 'modern'
+  iraq: 'modern',
+  mackie: 'frontier',
+  quick: 'frontier',
+  daly: 'frontier',
+  cukela: 'interwar',
+  basilone: 'interwar',
+  lucas: 'interwar',
+  lopez: 'interwar',
+  howard: 'modern',
+  dunham: 'modern',
+  meyer: 'modern'
 };
 
 /** Operations required at the current rank before promotion to the given rank. */

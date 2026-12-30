@@ -5,6 +5,7 @@
 
 import { formatStatLabel, clampStat, STAT_KEYS } from '../character/stats.js';
 import { getCampaignForCharacter } from '../campaigns/campaignRegistry.js';
+import { MOH_CAMPAIGNS } from '../campaigns/moh/mohCampaigns.js';
 import { ensureCampaign, setHydration } from './campaignState.js';
 import { withAilmentEffects } from './ailments.js';
 import { getTileKeyAtPosition } from '../maps/mapParser.js';
@@ -134,12 +135,15 @@ export const KEEPSAKES = {
     name: 'Derne Coin',
     blurb: 'A worn coin from the harbor at Derne, where the flag first flew over a captured Old World fortress.',
     effects: { stats: { leadership: 1, dexterity: -1 } }
-  }
+  },
+  // One keepsake per Medal of Honor expedition, defined in its data file.
+  ...Object.fromEntries(MOH_CAMPAIGNS.map(({ keepsake: { id, name, blurb, effects } }) => [id, { id, name, blurb, effects }]))
 };
 
 /**
  * Map finds. `dx`/`dz` offset from the named location so the item sits off the activity prompt.
- * @type {{ id: string, mapName: string, locationName: string, dx: number, dz: number }[]}
+ * `campaignId` limits a find to one campaign on a shared map.
+ * @type {{ id: string, mapName: string, locationName: string, dx: number, dz: number, campaignId?: string }[]}
  */
 export const MAP_FINDS = [
   { id: 'cheesePacket', mapName: 'mcrdsd', locationName: 'Chow Hall', dx: 4, dz: 3 },
@@ -181,7 +185,16 @@ export const MAP_FINDS = [
   { id: 'derneCoin', mapName: 'desertmarch', locationName: 'The Wells', dx: 4, dz: 3 },
   { id: 'derneCoin', mapName: 'derne', locationName: 'Derne Harbor', dx: 4, dz: 3 },
   { id: 'devilDog', mapName: 'belleauwood', locationName: 'The Wood', dx: 4, dz: 3 },
-  { id: 'campaignCover', mapName: 'nicaragua', locationName: 'Managua Barracks', dx: 4, dz: 3 }
+  { id: 'campaignCover', mapName: 'nicaragua', locationName: 'Managua Barracks', dx: 4, dz: 3 },
+
+  ...MOH_CAMPAIGNS.map(c => ({
+    id: c.keepsake.id,
+    mapName: c.mapName,
+    campaignId: c.id,
+    locationName: c.keepsake.locationName,
+    dx: c.keepsake.dx ?? 4,
+    dz: c.keepsake.dz ?? 3
+  }))
 ];
 
 export function getKeepsake(id) {
@@ -328,7 +341,10 @@ export function grantKeepsake(character, id, source, mapName = null) {
 
 /** Finds still sitting on this map for this save. */
 export function getOpenFinds(character, mapName) {
-  return MAP_FINDS.filter(find => find.mapName === mapName && !hasKeepsake(character, find.id));
+  const campaignId = getCampaignForCharacter(character).id;
+  return MAP_FINDS.filter(find => find.mapName === mapName
+    && (!find.campaignId || find.campaignId === campaignId)
+    && !hasKeepsake(character, find.id));
 }
 
 /** Kit walk modifiers, including ice skates on frozen reservoir tiles. */

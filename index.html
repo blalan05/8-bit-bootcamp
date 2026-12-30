@@ -39,6 +39,8 @@
         background: #0f0f1a;
         color: #e8e8f0;
       }
+      /* Touch can pan but not pinch-zoom the page. Set on every element so nested scrollers are covered. */
+      * { touch-action: pan-x pan-y; }
       canvas { display: block; }
 
       /* Game canvas renders at half display resolution and upscales with hard pixels */
@@ -2146,6 +2148,90 @@
         html.mg-pad-open .mg-pad-frame .mg-command--compact .mg-key-cap { font-size: 1.1rem; }
       }
 
+      /* --- Incentive Training --- */
+      .it-scene .mg-meter-track { display: none; }
+      .it-scene .mg-flash { min-width: 0; }
+      .it-scene .mg-flash:empty { display: none; }
+      .recruiter-body:has(.it-scene) { margin-bottom: 0; }
+      .recruiter-body:has(.it-scene) + .recruiter-actions:empty { display: none; }
+      .it-main { font-family: var(--pixel-font); }
+      .it-main .mg-stage-canvas { max-height: min(46vh, calc(90vh - 300px)); min-height: 120px; }
+      .it-panel {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        min-height: 112px;
+        padding: 0 6px;
+      }
+      .it-info { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 9px; text-align: left; }
+      .it-phase { font-size: 0.75rem; line-height: 1.3; color: #c8c8d8; min-height: 1.3em; }
+      .it-panel[data-phase="ready"] .it-phase, .it-panel[data-phase="live"] .it-phase { color: #ffd94a; }
+      .it-panel[data-phase="result"][data-result="hit"] .it-phase { color: #6dff8a; }
+      .it-panel .it-phase.it-phase--warn { color: #ff6b6b; }
+      .it-name { font-size: 1rem; line-height: 1.35; color: #f4f4fa; min-height: 1.35em; }
+      .it-panel[data-phase="outro"][data-result="hit"] .it-name { color: #6dff8a; }
+      .it-panel[data-phase="outro"][data-result="miss"] .it-name { color: #ff6b6b; }
+      .it-panel[data-phase="outro"] .it-reps, .it-panel[data-phase="outro"] .it-pace { display: none; }
+      .it-reps, .it-pace { display: flex; align-items: center; gap: 10px; font-size: 0.65rem; color: #e8e8f0; }
+      .it-pips { display: flex; gap: 3px; flex: 1 1 auto; }
+      .it-pips i { flex: 1; height: 12px; background: #3a3a54; }
+      .it-pips i.half { background: linear-gradient(90deg, #6dff8a 50%, #3a3a54 50%); }
+      .it-pips i.on { background: #6dff8a; }
+      .it-count, .it-pace-label { flex: none; min-width: 5.5em; }
+      .it-count { text-align: right; }
+      .it-pace-label { color: #9898b0; }
+      .it-pace-track { flex: 1; height: 14px; background: #3a3a54; overflow: hidden; }
+      .it-pace-bar { display: block; height: 100%; width: 0; background: #ffd94a; }
+      .it-pace--low .it-pace-bar { background: #ff6b6b; }
+      .it-pace--low .it-pace-label { color: #ff6b6b; }
+      .it-keys { flex: none; display: flex; align-items: center; gap: 10px; }
+      .it-swap { color: #9898b0; font-size: 1.1rem; }
+      .it-keys .mg-key {
+        width: 112px;
+        min-width: 0;
+        min-height: 96px;
+        padding: 8px 4px;
+        gap: 8px;
+        touch-action: none;
+        box-shadow: 0 5px 0 #0a0a14;
+      }
+      .it-keys .mg-key-cap { font-size: 2.2rem; }
+      .it-keys .mg-key-role { font-size: 0.6rem; }
+      .it-keys .it-key--soon { opacity: 1; border-style: solid; border-color: #ffd94a; color: #ffd94a; }
+      .it-keys .it-key--idle { opacity: 0.8; border-style: solid; border-color: #6a6a88; }
+      .it-keys .mg-key--go { animation: it-key-glow 0.4s ease-in-out infinite alternate; }
+      @keyframes it-key-glow {
+        from { box-shadow: 0 5px 0 #a8841a, 0 0 0 0 rgba(255, 217, 74, 0.5); }
+        to { box-shadow: 0 5px 0 #a8841a, 0 0 16px 5px rgba(255, 217, 74, 0.5); }
+      }
+      .it-keys--shake { animation: it-shake 0.25s linear; }
+      @keyframes it-shake {
+        25% { transform: translateX(-6px); }
+        75% { transform: translateX(6px); }
+      }
+      @media (max-width: 600px) {
+        .it-panel { flex-direction: column; gap: 10px; padding: 0; }
+        .it-info { width: 100%; gap: 7px; }
+        .it-name { font-size: 0.85rem; }
+        .it-keys .mg-key { width: 120px; min-height: 76px; }
+        .it-keys .mg-key-cap { font-size: 1.7rem; }
+        .it-keys .mg-key-role { font-size: 0.625rem; }
+      }
+      @media (orientation: landscape) and (max-height: 500px) {
+        .it-main .mg-stage-canvas { max-height: 50vh; min-height: 0; }
+        .it-panel { min-height: 0; gap: 8px; }
+        .it-info { gap: 5px; }
+        .it-name { font-size: 0.7rem; }
+        .it-phase, .it-reps, .it-pace { font-size: 0.55rem; }
+        .it-keys { gap: 6px; }
+        .it-keys .mg-key { width: 72px; min-height: 60px; }
+        .it-keys .mg-key-cap { font-size: 1.3rem; }
+      }
+      /* The touch pad carries the same two keys, so keep this copy small */
+      html.mg-pad-open .mg-pad-frame .it-keys .mg-key { width: 96px; min-height: 56px; gap: 4px; padding: 4px; }
+      html.mg-pad-open .mg-pad-frame .it-keys .mg-key-cap { font-size: 1.2rem; }
+
       /* --- Touch pad (touch-primary devices only, mounted by touchPad.js) --- */
       :root {
         --pad-btn: 64px;
@@ -2409,7 +2495,7 @@
         font-family: var(--pixel-font);
         cursor: pointer;
         user-select: none;
-        touch-action: manipulation;
+        touch-action: pan-x pan-y;
         -webkit-tap-highlight-color: transparent;
         transition: border-color 0.1s, background-color 0.1s, opacity 0.2s;
       }
@@ -2589,6 +2675,36 @@
         font-size: 0.45rem;
         color: #9898b0;
       }
+      .campaign-tabs { display: flex; gap: 8px; margin: 0 0 14px; }
+      .campaign-tab { flex: 1; line-height: 1.6; }
+      .campaign-tab--active { background: #4a6cff; color: #fff; }
+      .campaign-tabs + .menu-subtitle { margin-bottom: 0; }
+      .campaign-card--moh { border-left: 5px solid #8cc8f0; }
+      .campaign-card--moh .campaign-card-title,
+      .campaign-card--moh .campaign-card-subtitle { line-height: 1.6; }
+
+      /* Medal of Honor citation */
+      .moh-citation {
+        margin: 0 0 16px;
+        padding: 14px 16px;
+        background: #191930;
+        border-left: 4px solid #8cc8f0;
+        text-align: left;
+      }
+      .moh-citation-kicker,
+      .moh-citation-label {
+        margin: 0 0 8px;
+        font-family: var(--pixel-font);
+        font-size: 0.5rem;
+        line-height: 1.6;
+        color: #8cc8f0;
+        text-transform: uppercase;
+      }
+      .moh-citation-label { margin-top: 14px; color: #9898b0; }
+      .moh-citation-name { margin: 0 0 8px; font-family: var(--pixel-font); font-size: 0.65rem; line-height: 1.6; color: #ffd94a; }
+      .moh-citation-meta { margin: 0 0 4px; font-size: 0.8rem; line-height: 1.5; color: #9898b0; }
+      .moh-citation-text { margin: 0; font-size: 0.9rem; line-height: 1.6; font-style: italic; color: #e8e8f0; }
+      .moh-citation-history { margin: 0; font-size: 0.85rem; line-height: 1.6; color: #cfcfe0; }
       .mg-prompt--hostile { color: #ff6b6b; }
       .mg-prompt--friendly { color: #6de88a; }
       .mg-mortar-grid {
@@ -2760,6 +2876,8 @@
         .asvab-paper-header,
         .campaign-card-title,
         .campaign-card-subtitle,
+        .moh-citation-kicker,
+        .moh-citation-label,
         .schedule-label,
         .pullup-energy-label,
         .corevalues-progress,

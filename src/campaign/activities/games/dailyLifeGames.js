@@ -1,9 +1,5 @@
 import { buildActivityResult } from '../../activityRegistry.js';
-import {
-  mountGame, setProgress, setMeter, flashResult, createLoop, bindKeys,
-  windowMsFor, runChoiceRounds, declarePadKeys, touchCopy,
-  PREP_MS, RESULT_PAUSE_MS
-} from '../lib/minigameKit.js';
+import { runChoiceRounds } from '../lib/minigameKit.js';
 import { isFieldCampaign } from '../../../campaigns/campaignRegistry.js';
 import { createLetterScene } from '../scenes/studyScenes.js';
 
@@ -72,71 +68,4 @@ export { runFieldDay } from './fieldDay.js';
 
 export { runFootlockerInspection } from './footlocker.js';
 
-const IT_COMMANDS = [
-  { label: 'PUSH-UPS', keys: ['KeyJ', 'KeyL'], guide: 'Arms: alternate J / L rapidly' },
-  { label: 'MOUNTAIN CLIMBERS', keys: ['KeyA', 'KeyD'], guide: 'Legs: alternate A / D rapidly' },
-  { label: 'SIDE STRADDLE HOPS', keys: ['KeyI', 'KeyK'], guide: 'Arms up / down: alternate I / K rapidly' },
-  { label: 'PUSH-UPS', keys: ['KeyJ', 'KeyL'], guide: 'Arms: alternate J / L rapidly' },
-  { label: 'MOUNTAIN CLIMBERS', keys: ['KeyA', 'KeyD'], guide: 'Legs: alternate A / D rapidly' }
-];
-
-export async function runIncentiveTraining(container, character) {
-  const field = isFieldCampaign(character);
-  return new Promise(resolve => {
-    const ui = mountGame(container, {
-      title: field ? 'Remedial PT' : 'Incentive Training',
-      hint: field ? 'Squad leader\'s orders — keep pace in the red zone' : 'Quarterdeck — keep pace in the red zone'
-    });
-    let cmd = 0;
-    let pace = 50;
-    let hits = 0;
-    const total = IT_COMMANDS.length;
-    let lastKey = null;
-
-    function nextCommand() {
-      if (cmd >= total) {
-        unbind();
-        ui.dispose();
-        resolve(buildActivityResult(hits / total, ['endurance', 'strength'], { hits, total }));
-        return;
-      }
-      const c = IT_COMMANDS[cmd];
-      ui.main.innerHTML = `<div class="mg-prompt">${c.label}</div><div class="mg-key-hint">${c.guide}</div>`;
-      setProgress(ui, cmd + 1, total);
-      pace = 40;
-      lastKey = null;
-      let presses = 0;
-      const need = 12;
-      const interval = setInterval(() => {
-        pace = Math.max(0, pace - 2);
-        setMeter(ui, pace / 100);
-        if (pace <= 0) {
-          clearInterval(interval);
-          ui._onKey = null;
-          flashResult(ui, 'miss');
-          cmd++;
-          setTimeout(nextCommand, RESULT_PAUSE_MS);
-        }
-      }, 200);
-
-      ui._onKey = (code) => {
-        if (!c.keys.includes(code) || lastKey === code) return;
-        lastKey = code;
-        presses++;
-        pace = Math.min(100, pace + 8);
-        setMeter(ui, pace / 100);
-        if (presses >= need) {
-          clearInterval(interval);
-          ui._onKey = null;
-          hits++;
-          flashResult(ui, 'hit');
-          cmd++;
-          setTimeout(nextCommand, RESULT_PAUSE_MS);
-        }
-      };
-    }
-
-    const unbind = bindKeys(['KeyJ', 'KeyL', 'KeyA', 'KeyD', 'KeyI', 'KeyK'], (code) => ui._onKey?.(code));
-    nextCommand();
-  });
-}
+export { runIncentiveTraining } from './incentiveTraining.js';

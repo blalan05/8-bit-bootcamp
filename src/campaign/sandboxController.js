@@ -180,7 +180,8 @@ export class SandboxController {
     this.promptTextEl.textContent = locationName;
     this.activityBtnsEl.innerHTML = activities.map(a => {
       const act = getActivity(a.activityId);
-      const label = act?.title ?? a.title;
+      const reskin = getCampaignForCharacter(this.character).activityCopy?.[a.activityId];
+      const label = reskin?.title ?? act?.title ?? a.title;
       return `<button type="button" class="btn btn-primary activity-prompt-btn" data-activity="${a.activityId}" data-title="${a.title}">${label}</button>`;
     }).join('');
 

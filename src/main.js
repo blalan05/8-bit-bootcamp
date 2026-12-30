@@ -29,8 +29,10 @@ import { ensureCampaign, isSandbox, createInitialCampaign } from './campaign/cam
 import { ExplorationTracker } from './maps/exploration.js';
 import { GameMenu } from './ui/gameMenu.js';
 import { syncTouchClass } from './campaign/activities/lib/touchPad.js';
+import { installPinchGuard } from './ui/pinchGuard.js';
 
 syncTouchClass();
+installPinchGuard();
 
 /** Internal render resolution divisor — bigger = chunkier pixels */
 const PIXEL_SCALE = 1.5;
@@ -74,13 +76,13 @@ let sessionEndCallback = null;
  * practice version (drillCadence, mcmapSpar).
  */
 async function playActivityDirect(activityId, campaignId, rankId, practice) {
-  const [{ createDraftCharacter, createCharacter, getAllBackgrounds }, { runActivity }, { getActivity }, { getCampaignWeeks }] = await Promise.all([
+  const [{ createDraftCharacter, createCharacter, getAllBackgrounds }, { runActivity }, { getActivity }, { getCampaignWeeks, isFieldCampaign }] = await Promise.all([
     import('./character/createCharacter.js'),
     import('./campaign/runActivity.js'),
     import('./campaign/activityRegistry.js'),
     import('./campaigns/campaignRegistry.js')
   ]);
-  if (activityId !== 'zero' && !getActivity(activityId)) {
+  if (activityId !== 'zero' && activityId !== 'incentiveTraining' && !getActivity(activityId)) {
     document.body.insertAdjacentHTML('beforeend', `<p class="recruiter-copy" style="padding:24px">Unknown activity "${activityId}".</p>`);
     return;
   }
@@ -104,6 +106,20 @@ async function playActivityDirect(activityId, campaignId, rankId, practice) {
   if (activityId === 'zero') {
     const { runZeroEncounter } = await import('./campaign/zeroEncounter.js');
     while (true) await runZeroEncounter(recruit, { locationName: 'the Chow Hall' });
+  }
+  if (activityId === 'incentiveTraining') {
+    const { runIncentiveTraining } = await import('./campaign/activities/games/incentiveTraining.js');
+    const overlay = document.createElement('div');
+    overlay.className = 'menu-overlay';
+    overlay.innerHTML = `
+      <div class="menu-panel recruiter-panel campaign-panel recruiter-panel--pullup">
+        <h2 class="menu-title">${isFieldCampaign(recruit) ? 'Remedial PT' : 'Incentive Training'}</h2>
+        <p class="menu-subtitle">${isFieldCampaign(recruit) ? 'Squad leader\'s orders' : 'Quarterdeck'}</p>
+        <div class="recruiter-body"></div>
+        <div class="recruiter-actions"></div>
+      </div>`;
+    document.body.appendChild(overlay);
+    while (true) await runIncentiveTraining(overlay.querySelector('.recruiter-body'), recruit);
   }
   if (practice) {
     const { PRACTICE_SPOTS, runPractice } = await import('./campaign/practice.js');

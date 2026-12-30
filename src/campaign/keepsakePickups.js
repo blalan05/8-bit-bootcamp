@@ -27,7 +27,8 @@ const PALETTES = {
   ega: { o: '#3a2a10', b: '#d4b040', s: '#f0d878', k: '#8a2020' },
   devilDog: { o: '#2a2018', b: '#d8d0c0', s: '#8a2020', k: '#3a3028' },
   campaignCover: { o: '#2a2418', b: '#8a7a48', s: '#c4b070', k: '#4a3a20' },
-  derneCoin: { o: '#3a2a10', b: '#c4a040', s: '#e0c868', k: '#8a6820' }
+  derneCoin: { o: '#3a2a10', b: '#c4a040', s: '#e0c868', k: '#8a6820' },
+  moh: { o: '#1a2a3a', b: '#8cc8f0', s: '#e8f4fc', k: '#c4a040' }
 };
 
 const PIXELS = {
@@ -187,7 +188,7 @@ function createTexture(id) {
   canvas.width = 18;
   canvas.height = 18;
   const ctx = canvas.getContext('2d');
-  const palette = PALETTES[id] ?? PALETTES.kbar;
+  const palette = PALETTES[id] ?? (id.startsWith('moh_') ? PALETTES.moh : PALETTES.kbar);
   const rows = pixelsFor(id);
   const filled = [];
   rows.forEach((row, y) => {
