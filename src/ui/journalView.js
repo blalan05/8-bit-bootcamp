@@ -172,6 +172,7 @@ function renderKnowledge(character) {
         <article class="journal-note journal-note--kit">
           <h4 class="journal-note-topic">${escapeHtml(item.name)}</h4>
           <p class="journal-note-text">${escapeHtml(item.blurb)}</p>
+          ${item.effectsText ? `<p class="journal-note-text kit-effects">${escapeHtml(item.effectsText)}</p>` : ''}
           <p class="journal-note-source">${item.source === 'map' ? 'Found on the map' : item.source === 'skate' ? 'Earned skating' : item.source === 'graduation' ? 'Earned at graduation' : 'Earned'}</p>
         </article>
       `).join('')

@@ -17,14 +17,11 @@
   "author": "",
   "license": "ISC",
   "packageManager": "bun@1.4.4",
-  "trustedDependencies": [
-    "esbuild"
-  ],
   "dependencies": {
-    "three": "^0.182.0"
+    "three": "^0.188.0"
   },
   "devDependencies": {
-    "vite": "^7.3.1",
+    "vite": "^8.4.6",
     "vite-plugin-pwa": "^2.0.0",
     "workbox-window": "^7.4.1"
   }

@@ -4,7 +4,8 @@ import { isSandbox } from '../campaign/campaignState.js';
 import { getCampaignForCharacter, getCampaignClimate } from '../campaigns/campaignRegistry.js';
 import { escapeHtml } from '../ui/html.js';
 import { rankedName } from '../campaign/rank.js';
-import { getAilment, withAilmentEffects, describeEffects } from '../campaign/ailments.js';
+import { getAilment, describeEffects } from '../campaign/ailments.js';
+import { withPlayEffects } from '../campaign/keepsakes.js';
 
 export function createRecruitHUD(character) {
   const el = document.createElement('div');
@@ -20,13 +21,15 @@ export function createRecruitHUD(character) {
     const campaignDef = getCampaignForCharacter(character);
     const climate = getCampaignClimate(character);
     const ailment = getAilment(character);
-    const effective = withAilmentEffects(character).stats;
+    const effective = withPlayEffects(character).stats;
     const statRows = STAT_KEYS.map(key => {
-      const sick = effective[key] < character.stats[key];
+      const delta = effective[key] - character.stats[key];
+      const tone = delta < 0 ? ' recruit-stat-value--sick' : delta > 0 ? ' recruit-stat-value--buff' : '';
+      const note = delta ? ` (${character.stats[key]} base, after ailments and kit)` : '';
       return `
-      <div class="recruit-stat" title="${STAT_TOOLTIPS[key]}${sick ? ` (${ailment.def.name}: ${character.stats[key]} when healthy)` : ''}">
+      <div class="recruit-stat" title="${STAT_TOOLTIPS[key]}${note}">
         <span class="recruit-stat-label">${formatStatLabel(key)}</span>
-        <span class="recruit-stat-value${sick ? ' recruit-stat-value--sick' : ''}">${effective[key]}</span>
+        <span class="recruit-stat-value${tone}">${effective[key]}</span>
       </div>
     `;
     }).join('');

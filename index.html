@@ -1575,6 +1575,7 @@
       .sheet-kit-item { padding: 8px 12px; background: #191930; border-left: 4px solid #ffd94a; }
       .sheet-kit-item h4 { margin: 0 0 4px; font-family: var(--pixel-font); font-size: 0.5rem; color: #ffd94a; }
       .sheet-kit-item p { margin: 0; font-size: 0.8rem; line-height: 1.45; color: #cfcfe0; }
+      .sheet-kit-effects, .kit-effects { color: #ffd94a; }
       .keepsake-toast {
         position: fixed;
         top: 72px;
@@ -1596,7 +1597,8 @@
       .keepsake-toast--show { opacity: 1; transform: translateX(-50%) translateY(0); }
       .keepsake-toast-kicker { font-family: var(--pixel-font); font-size: 0.4rem; color: #ffd94a; }
       .keepsake-toast strong { font-family: var(--pixel-font); font-size: 0.55rem; color: #e8e8f0; }
-      .keepsake-toast span:last-child { font-size: 0.8rem; line-height: 1.4; color: #cfcfe0; }
+      .keepsake-toast span:not(.keepsake-toast-kicker) { font-size: 0.8rem; line-height: 1.4; color: #cfcfe0; }
+      .keepsake-toast-effects { color: #ffd94a; }
       .journal-note-topic { margin: 0 0 6px; font-family: var(--pixel-font); font-size: 0.5rem; line-height: 1.5; color: #ffd94a; }
       .journal-note-text { margin: 0 0 6px; font-size: 0.85rem; line-height: 1.5; color: #cfcfe0; }
       .journal-note-quote { margin: 0 0 6px; font-size: 0.85rem; font-style: italic; color: #9898b0; }
@@ -2676,6 +2678,7 @@
         margin-bottom: 8px;
       }
       .recruit-stat-value--sick { color: #ff6b6b; }
+      .recruit-stat-value--buff { color: #6dff8a; }
       .sickcall-panel { width: min(460px, 94vw); }
       .sickcall-effects { color: #ff9a6b; }
 

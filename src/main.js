@@ -63,7 +63,8 @@ let hydrationSystem;
 let keepsakeSystem;
 let exploration;
 let gameMenu;
-const clock = new THREE.Clock();
+const clock = new THREE.Timer();
+clock.connect(document);
 let sessionEndCallback = null;
 
 /**
@@ -406,6 +407,7 @@ function startGame(character) {
 }
 
 function animate() {
+  clock.update();
   const dt = clock.getDelta();
   player.update(dt);
   hydrationSystem?.update(dt);

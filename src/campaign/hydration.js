@@ -9,6 +9,7 @@ import {
 } from './campaignState.js';
 import { getHydrationDrainMultiplier } from './metaProgress.js';
 import { getAilmentDrainMultiplier } from './ailments.js';
+import { getKeepsakeDrainMultiplier } from './keepsakes.js';
 import { showHeatExhaustion, showSurvivalBriefing } from './scheduleUI.js';
 import { getCampaignClimate } from '../campaigns/campaignRegistry.js';
 
@@ -328,7 +329,7 @@ export class HydrationSystem {
     if (this.exhaustionBusy || this.runFailureBusy) return;
 
     const drainPerSec = 100 / DRAIN_SECONDS;
-    const multiplier = getHydrationDrainMultiplier() * getAilmentDrainMultiplier(this.character);
+    const multiplier = getHydrationDrainMultiplier() * getAilmentDrainMultiplier(this.character) * getKeepsakeDrainMultiplier(this.character);
     this.pendingDrain += drainPerSec * Math.min(Math.max(dt, 0), MAX_DRAIN_DT) * multiplier;
     const current = this.character.campaign.hydration ?? 100;
     if (current <= 0) this.pendingDrain = 0;

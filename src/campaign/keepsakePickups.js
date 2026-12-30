@@ -4,7 +4,7 @@
 
 import * as THREE from 'three';
 import { findLocation } from './campaignData.js';
-import { getOpenFinds, grantKeepsake, getKeepsake, keepsakeBlurb, hasKeepsake } from './keepsakes.js';
+import { getOpenFinds, grantKeepsake, getKeepsake, keepsakeBlurb, hasKeepsake, describeKeepsakeEffects } from './keepsakes.js';
 import { ensureCampaign } from './campaignState.js';
 
 const PICKUP_RADIUS = 3;
@@ -224,7 +224,8 @@ function showToast(item, blurb) {
     el.className = 'keepsake-toast';
     document.body.appendChild(el);
   }
-  el.innerHTML = `<span class="keepsake-toast-kicker">Found</span><strong>${item.name}</strong><span>${blurb}</span>`;
+  const effects = describeKeepsakeEffects(item);
+  el.innerHTML = `<span class="keepsake-toast-kicker">Found</span><strong>${item.name}</strong><span>${blurb}</span>${effects ? `<span class="keepsake-toast-effects">${effects}</span>` : ''}`;
   el.classList.add('keepsake-toast--show');
   clearTimeout(showToast._timer);
   showToast._timer = setTimeout(() => el.classList.remove('keepsake-toast--show'), 3200);

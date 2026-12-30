@@ -12,9 +12,9 @@ import { isSandbox, isIronman, isGraduated } from '../campaign/campaignState.js'
 import { getCampaignForCharacter, getCampaignClimate } from '../campaigns/campaignRegistry.js';
 import { getTotalWeeks } from '../campaign/campaignData.js';
 import { escapeHtml } from './html.js';
-import { getAilment, describeEffects } from '../campaign/ailments.js';
+import { getAilment, describeEffects, getAilmentWalkMultiplier } from '../campaign/ailments.js';
 import { displayRank, getPerks, perkName, perkUsesLeft, perkUsesPerOperation, describeNextPromotion, rankedName, billetName, PERK_INFO } from '../campaign/rank.js';
-import { getFoundKeepsakes } from '../campaign/keepsakes.js';
+import { getFoundKeepsakes, withPlayEffects, keepsakeWalkMultiplier } from '../campaign/keepsakes.js';
 
 const STAT_NAMES = {
   strength: 'Strength',
@@ -59,13 +59,15 @@ export function renderCharacterSheet(container, ctx) {
       ? `${baseUnit} · ${character.honorsTitle ?? 'Campaign Honors'}`
       : (character.honorsTitle ?? 'Marine');
 
+  const playStats = withPlayEffects(character).stats;
   const statRows = STAT_KEYS.map(key => {
-    const value = character.stats?.[key] ?? 10;
+    const base = character.stats?.[key] ?? 10;
+    const value = playStats?.[key] ?? base;
     const pct = ((value - MIN_STAT) / (MAX_STAT - MIN_STAT)) * 100;
     return `
       <div class="sheet-stat" title="${STAT_TOOLTIPS[key]}">
         <span class="sheet-stat-label">${formatStatLabel(key)}</span>
-        <span class="sheet-stat-name">${STAT_NAMES[key]} ${formatModifier(originMods[key])}</span>
+        <span class="sheet-stat-name">${STAT_NAMES[key]} ${formatModifier(originMods[key])}${value !== base ? ` ${formatModifier(value - base)}` : ''}</span>
         <div class="sheet-meter"><div class="sheet-meter-fill" style="width:${pct}%"></div></div>
         <span class="sheet-stat-value">${value}</span>
         <span class="sheet-stat-hint">${STAT_TOOLTIPS[key]}</span>
@@ -73,7 +75,12 @@ export function renderCharacterSheet(container, ctx) {
     `;
   }).join('');
 
-  const walkPct = Math.round(dexterityToWalkSpeedMultiplier(character.stats?.dexterity ?? 10) * 100);
+  const walkPct = Math.round(
+    dexterityToWalkSpeedMultiplier(playStats?.dexterity ?? 10)
+    * getAilmentWalkMultiplier(character)
+    * keepsakeWalkMultiplier(character, null, 0, 0)
+    * 100
+  );
 
   const results = Object.values(campaign.completed ?? {});
   const gradeCount = grade => results.filter(r => r.grade === grade).length;
@@ -137,6 +144,7 @@ export function renderCharacterSheet(container, ctx) {
               <article class="sheet-kit-item">
                 <h4>${escapeHtml(item.name)}</h4>
                 <p>${escapeHtml(item.blurb)}</p>
+                ${item.effectsText ? `<p class="sheet-kit-effects">${escapeHtml(item.effectsText)}</p>` : ''}
               </article>`).join('')}</div>`
           : '<p class="recruiter-copy recruiter-copy--small">Walk the map for pocket finds. Some kit is earned.</p>'}`;
 
@@ -159,7 +167,7 @@ export function renderCharacterSheet(container, ctx) {
 
         <h3 class="sheet-heading">Attributes</h3>
         <div class="sheet-stats">${statRows}</div>
-        <p class="sheet-derived">Walk speed ${walkPct}% (from DEX)</p>
+        <p class="sheet-derived">Walk speed ${walkPct}% (DEX, ailments, and kit)</p>
 
         ${rankSection}
 

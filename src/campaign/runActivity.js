@@ -14,8 +14,8 @@ import { setGameTitleOverride, setGameAssist, statT } from './activities/lib/min
 import { isFieldCampaign, getCampaignClimate, getCampaignForCharacter } from '../campaigns/campaignRegistry.js';
 import { getFieldNote } from './fieldNotes.js';
 import { hasPerk, perkName, perkUsesLeft, spendPerkUse, commandSize, PERK_INFO } from './rank.js';
-import { getAilment, withAilmentEffects, describeEffects } from './ailments.js';
-import { grantKeepsake, hasKeepsake } from './keepsakes.js';
+import { getAilment, describeEffects } from './ailments.js';
+import { grantKeepsake, hasKeepsake, withPlayEffects, getKeepsakeSkateCatchBonus, describeKitEffects } from './keepsakes.js';
 
 const IT_HYDRATION_COST = 20;
 const IT_PASS_THRESHOLD = 0.6;
@@ -24,8 +24,8 @@ const SKATE_CAUGHT_SCORE = 0.35;
 const SKATE_CAUGHT_CHANCE = 0.25;
 
 /** Skating: a passing grade nobody earned, unless someone notices. */
-function skateResult() {
-  const caught = Math.random() < SKATE_CAUGHT_CHANCE;
+function skateResult(character) {
+  const caught = Math.random() < Math.min(0.7, SKATE_CAUGHT_CHANCE + getKeepsakeSkateCatchBonus(character));
   return {
     ...buildActivityResult(caught ? SKATE_CAUGHT_SCORE : SKATE_SCORE, [], { caught }),
     via: 'skate',
@@ -192,7 +192,7 @@ export function runActivity(character, activityId, dayMeta = {}) {
         bodyEl.innerHTML = '';
 
         setGameTitleOverride(null);
-        const itResult = await runIncentiveTraining(bodyEl, withAilmentEffects(workingCharacter));
+        const itResult = await runIncentiveTraining(bodyEl, withPlayEffects(workingCharacter));
         setGameTitleOverride(field ? dayMeta.title : null);
         panelEl.classList.remove('recruiter-panel--pullup');
 
@@ -200,7 +200,7 @@ export function runActivity(character, activityId, dayMeta = {}) {
           titleEl.textContent = dayMeta.title ?? activity.title;
           subtitleEl.textContent = 'Retry — no second IT';
           bodyEl.innerHTML = '';
-          const retryRaw = await activity.run(bodyEl, withAilmentEffects(workingCharacter), dayMeta);
+          const retryRaw = await activity.run(bodyEl, withPlayEffects(workingCharacter), dayMeta);
           const retryResult = {
             ...retryRaw,
             stats: retryRaw.stats ?? themedStats
@@ -244,6 +244,13 @@ export function runActivity(character, activityId, dayMeta = {}) {
         : '';
     }
 
+    function kitHtml() {
+      const text = describeKitEffects(workingCharacter);
+      return text
+        ? `<p class="recruiter-copy recruiter-copy--small kit-effects"><strong>Kit:</strong> ${text}</p>`
+        : '';
+    }
+
     function perkButtonsHtml() {
       if (!scheduled) return '';
       return ['skate', 'delegate']
@@ -257,14 +264,14 @@ export function runActivity(character, activityId, dayMeta = {}) {
 
     function usePerk(perk) {
       workingCharacter = spendPerkUse(workingCharacter, perk);
-      const result = perk === 'skate' ? skateResult() : delegateResult(workingCharacter);
+      const result = perk === 'skate' ? skateResult(workingCharacter) : delegateResult(workingCharacter);
       finalizeResult(result);
     }
 
     function showIntro() {
       titleEl.textContent = dayMeta.title ?? activity.title;
       subtitleEl.textContent = subtitle;
-      bodyEl.innerHTML = `<p class="recruiter-copy">${touchCopy(intro)}</p>${ailmentHtml()}${intelHtml()}`;
+      bodyEl.innerHTML = `<p class="recruiter-copy">${touchCopy(intro)}</p>${ailmentHtml()}${kitHtml()}${intelHtml()}`;
       actionsEl.innerHTML = `${perkButtonsHtml()}<button type="button" class="btn btn-primary" id="activity-begin">${activity.beginLabel ?? 'Begin'}</button>`;
       actionsEl.querySelectorAll('[data-perk]').forEach(btn => {
         btn.addEventListener('click', () => usePerk(btn.dataset.perk), { once: true });
@@ -276,7 +283,7 @@ export function runActivity(character, activityId, dayMeta = {}) {
         actionsEl.innerHTML = '';
         bodyEl.innerHTML = '';
 
-        const rawResult = await activity.run(bodyEl, withAilmentEffects(workingCharacter), dayMeta);
+        const rawResult = await activity.run(bodyEl, withPlayEffects(workingCharacter), dayMeta);
         const result = {
           ...rawResult,
           stats: rawResult.stats ?? themedStats
